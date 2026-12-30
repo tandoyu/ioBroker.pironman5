@@ -1,0 +1,80 @@
+{
+  "common": {
+    "name": "pironman5",
+    "version": "0.3.2",
+    "titleLang": {
+      "de": "Pironman 5 Control",
+      "en": "Pironman 5 Control"
+    },
+    "desc": {
+      "de": "Lokale Gehäusesteuerung: Lüfter, OLED, RGB und Systemwerte",
+      "en": "Local case control: fans, OLED, RGB and system metrics"
+    },
+    "authors": [
+      "Pironman5 Control project"
+    ],
+    "platform": "Javascript/Node.js",
+    "mode": "daemon",
+    "type": "hardware",
+    "icon": "pironman5.png",
+    "enabled": true,
+    "onlyWWW": false,
+    "compact": false,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "stopBeforeUpdate": true,
+    "os": [
+      "linux"
+    ],
+    "dependencies": [
+      {
+        "js-controller": ">=7.0.0"
+      }
+    ],
+    "noConfig": false,
+    "adminUI": {
+      "config": "json"
+    },
+    "localLinks": {
+      "_default": {
+        "link": "http://%ip%:8095",
+        "name": "Pironman 5 Control",
+        "intro": true
+      }
+    },
+    "news": {
+      "0.1.0": {
+        "de": "Erste lokale Testversion",
+        "en": "First local test version"
+      },
+      "0.2.0": {
+        "de": "CPU-Lüfterkurve und separate OLED/RGB-Zeitsteuerung",
+        "en": "CPU fan curve and separate OLED/RGB schedules"
+      },
+      "0.3.0": {
+        "de": "Experimentelle Hardware-Ersteinrichtung aus ioBroker",
+        "en": "Experimental hardware setup from ioBroker"
+      },
+      "0.3.1": {
+        "de": "Erstinstallation von SD bei unbenutzter eingebauter NVMe",
+        "en": "SD setup with an installed but unused NVMe drive"
+      },
+      "0.3.2": {
+        "de": "GPL-v2-Testfassung mit Systemoverlay und freien Schriftarten",
+        "en": "GPL v2 test build with OS overlay and free fonts"
+      }
+    },
+    "noRepository": true,
+    "messagebox": true,
+    "licenseInformation": {
+      "type": "free",
+      "license": "GPL-2.0-only"
+    }
+  },
+  "native": {
+    "port": 8095,
+    "setupApproved": false
+  },
+  "objects": [],
+  "instanceObjects": []
+}

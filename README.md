@@ -1,0 +1,96 @@
+# ioBroker.pironman5
+
+Experimental open-source test · Version 0.3.2
+
+Unofficial ioBroker adapter for the SunFounder Pironman 5 enclosure.
+Communicates with a separate local control service via HTTP on
+`127.0.0.1:8095`. Normal operation does not require sudo or direct GPIO access. The optional initial setup installs a bundled Debian package using existing ioBroker package-manager permissions, only after confirmation.
+
+**Status:** adapter and API tested with simulated hardware; installation
+and real hardware validation are still in progress. This test snapshot
+includes the experimental hardware installer and the archived manufacturer
+sources; see installer/README.md.
+
+## Features
+- CPU and NVMe temperature, CPU fan RPM and RAM usage
+- Enclosure fan mode
+- CPU fan temperature curve (four stages; safe validated bounds;
+  PWM and hysteresis read-only)
+- OLED brightness, orientation, pages and sleep timeout
+- RGB colour, brightness, speed and effects
+- Independent OLED and RGB on/off schedules
+- ioBroker quick-access link to the dashboard
+
+## Voraussetzungen / Requirements
+- Linux, ioBroker js-controller >= 7, Node.js >= 22
+- Real hardware: Raspberry Pi 5 and Pironman 5 (base); Trixie is the
+  first test platform
+- Local Pironman5 Control API; separate experimental installer in installer/
+
+## Installation / Entwicklung
+Version 0.3.2 ist eine experimentelle Open-Source-Testfassung. Der Adapter wird wie
+gewohnt installiert. In den Instanzeinstellungen erscheint eine Schaltfläche
+für die Hardware-Ersteinrichtung. Voraussetzungen: gesicherte Test-SD,
+NVMe nicht eingehängt und nicht aktiv, Raspberry Pi 5 mit Trixie ARM64 und frische
+ioBroker-Basis. Keine Installation beim bloßen Start des Adapters.
+Die Ersteinrichtung nutzt vorhandene APT-Berechtigungen, verlangt eine
+Bestätigung, prüft das Paket und bricht bei erkannten Konflikten ab.
+Status: `pironman5.0.info.setupStatus`. Neustart danach manuell über ioBroker.
+Keine Freigabe des Dashboards ins Internet.
+
+GitHub-Installation aus dem neuen, sauberen Repository: https://github.com/tandoyu/ioBroker.pironman5 . Nur auf dem gesicherten Testsystem. Das bisherige private Repository mit Altständen darf nicht öffentlich gemacht werden.
+
+## Tests
+Run `npm test` from the repository root. The optional HTTP integration
+test needs the simulator. In two separate terminals, without sudo:
+
+```bash
+PIRONMAN_TEST_PORT=18095 python3 test/simulator.py
+```
+
+```bash
+MOCK_PORT=18095 npm test
+```
+
+The simulator binds only localhost and uses temporary configuration files.
+It does not operate real hardware. The Debian package contains the dashboard; npm installation alone does not start any hardware services.
+
+## Data points
+Commands from ioBroker must be written with `ack=false`. The bridge
+polls every five seconds and reads back settings before acknowledging.
+`info.connection` indicates the local API connection, not proof of
+physical hardware operation. `oled.enabled` and `rgb.enabled` represent
+the manual desired state; `actual_enabled` is the state reported by the
+service (not an independent hardware sensor).
+
+OLED pages use a JSON array, e.g. `["mix","disk"]`.
+Temperature trip thresholds must be at least 2 °C apart and use
+0.5 °C increments. Stage temperatures may not exceed 50/60/67.5/75 °C.
+Avoid editing the same settings concurrently from the dashboard and
+ioBroker.
+
+## Project structure
+- `admin/`: adapter icon
+- `main.js`: ioBroker bridge
+- `dashboard/`: local control API, UI and restricted fan-service sources
+- `installer/`: installation work in progress
+- `test/`: automated tests and local simulator
+
+No personal configuration, credentials or device backups belong here.
+GPL-2.0-only; siehe LICENSE, NOTICE.md und vendor/README.md. Herstellerquellen ohne Original-Binärassets; freie Systemfonts und neu gezeichnete OLED-Symbole.
+
+## Experimental package
+The included ARM64 Debian package is created with
+`bash installer/debian/build.sh` (no root required). It includes vendor
+snapshots with versions 1.4.4 / 2.0.10 / 1.1.8. No live SunFounder
+Git branch is downloaded. Debian and Python dependencies still need
+repositories and are not all version-pinned. The network must be trusted.
+The package does not automatically reboot, update a previous hardware
+installation or provide complete rollback. On failure check
+`/var/log/pironman5-hardware-install.log`; restore the test SD backup
+rather than repeatedly running the installer. Removing the package does
+not remove the boot configuration entry, data or configuration.
+Real hardware and the ioBroker admin UI have not yet been validated.
+The OS-provided DTBO is required (never copied or replaced). Only the clean 0.3.2 source tree is intended for public testing. The archived private Git history must stay private.
+
+Die NVMe darf eingebaut bleiben. Die Vorprüfung akzeptiert nur SD als Root- und Bootpartition und verweigert gemountete NVMe-Partitionen, NVMe-Swap oder aktive NVMe-Blockgeräte. Der Hardwareinstaller schreibt weder auf NVMe-Partitionen noch in die EEPROM-Bootreihenfolge.

@@ -1,0 +1,39 @@
+{
+  "name": "iobroker.pironman5",
+  "version": "0.3.2",
+  "description": "Lokale Pironman 5 Geh\u00e4usesteuerung f\u00fcr ioBroker",
+  "main": "main.js",
+  "author": "Pironman5 Control project",
+  "license": "GPL-2.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.0.0"
+  },
+  "files": [
+    "main.js",
+    "io-package.json",
+    "admin",
+    "README.md",
+    "test",
+    "hardware",
+    "installer/debian/preflight.sh",
+    "installer/debian/network.py",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "iobroker",
+    "pironman5",
+    "raspberry-pi"
+  ],
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tandoyu/ioBroker.pironman5.git"
+  }
+}

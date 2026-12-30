@@ -1,0 +1,79 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {Bridge,defs,schedulePayload,fanPayload}=require('../main');
+const initial=()=>({config:{gpio_fan_mode:3,oled_enable:true,oled_brightness:30,oled_rotation:0,oled_sleep_timeout:0,oled_pages:['mix','disk'],rgb_enable:true,rgb_color:'#00ff00',rgb_brightness:50,rgb_speed:50,rgb_style:'solid'},sensors:{cpu:45.5,nvme:38.2,fan:1200,ram:12.5},schedule:{oled:{enabled:false,off:'22:00',on:'07:00',night:false,actual_enabled:true},rgb:{enabled:false,off:'23:00',on:'08:00',night:false,actual_enabled:true}},schedule_error:null,fan_curve:{level:0,live_available:true,stages:[50,60,67.5,75].map((temp,i)=>({temp,hyst:5,pwm:[29,49,69,98][i]}))}});
+function adapter(){
+ const states={},objects={};
+ return {namespace:'pironman5.0',states,objects,log:{info(){},warn(){},error(){}},async setObjectNotExistsAsync(id,obj){objects[id]=obj;},async subscribeStatesAsync(){},async setStateChangedAsync(id,state){states[id]=state;}};
+}
+test('fan bounds and spacing',()=>{
+ const d=initial();
+ assert.deepEqual(fanPayload(d,0,45),{temps:[45000,60000,67500,75000]});
+ assert.throws(()=>fanPayload(d,1,51));
+ assert.throws(()=>fanPayload(d,0,51));
+ assert.throws(()=>fanPayload(d,0,49.8));
+ d.fan_curve.live_available=false;
+ assert.throws(()=>fanPayload(d,0,45));
+});
+test('schedule preserves other channel; rejects equal enabled times',()=>{
+ const d=initial();
+ const p=schedulePayload(d,'oled','off','21:30');
+ assert.deepEqual(p.schedule.rgb,{enabled:false,off:'23:00',on:'08:00'});
+ assert.equal(p.schedule.oled.off,'21:30');
+ d.schedule.oled.enabled=true;
+ assert.throws(()=>schedulePayload(d,'oled','off','07:00'));
+});
+test('read all fields and write metadata',async()=>{
+ const a=adapter(),b=new Bridge(a,async()=>initial());
+ await b.start();await b.queue;
+ assert.equal(Object.keys(defs).length,40);
+ assert.equal(a.states['oled.actual_enabled'].val,true);
+ assert.equal(a.states['fan.curve.stage4.pwm'].val,98);
+ assert.equal(a.objects['fan.curve.stage1.temperature'].common.write,true);
+ assert.equal(a.objects['fan.curve.stage1.pwm'].common.write,false);
+ assert.equal(a.objects['rgb.schedule.on'].common.write,true);
+ assert.equal(a.objects['rgb.schedule.night'].common.write,false);
+ b.stop();
+});
+test('old API missing extensions does not break existing states',async()=>{
+ const d=initial();delete d.schedule;delete d.fan_curve;delete d.schedule_error;
+ const a=adapter(),b=new Bridge(a,async()=>d);
+ await b.refresh();
+ assert.equal(a.states['info.connection'].val,true);
+ assert.equal(a.states['oled.brightness'].val,30);
+ assert.equal(a.states['oled.schedule.enabled'].val,null);
+ assert.equal(a.states['oled.schedule.enabled'].q,0x44);
+});
+test('real HTTP integration against simulator',async(t)=>{
+ const port=process.env.MOCK_PORT;
+ if(!port)return t.skip('requires running simulator');
+ const req=async(path,data)=>{
+  const res=await fetch('http://127.0.0.1:'+port+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json','X-Pironman-Control':'1'}:{},body:data?JSON.stringify(data):undefined});
+  const d=await res.json();if(!res.ok)throw Error(d.error);return d;
+ };
+ const a=adapter(),b=new Bridge(a,req);
+ await b.start();await b.queue;
+ const write=async(id,val)=>{b.change(a.namespace+'.'+id,{val,ack:false});await b.queue;};
+ try{
+  await write('oled.brightness',80);assert.equal(a.states['oled.brightness'].val,80);
+  await write('fan.curve.stage1.temperature',45);assert.equal(a.states['fan.curve.stage1.temperature'].val,45);
+  await write('fan.curve.stage2.temperature',46);assert.equal(a.states['fan.curve.stage2.temperature'].val,60);assert.match(a.states['info.error'].val,/Abstand/);
+  await write('oled.schedule.off','21:30');assert.equal(a.states['oled.schedule.off'].val,'21:30');
+  await write('oled.schedule.enabled',true);assert.equal(a.states['oled.schedule.enabled'].val,true);
+  await write('rgb.schedule.on','09:00');assert.equal(a.states['rgb.schedule.on'].val,'09:00');
+  const data=await req('/api/status');assert.equal(data.schedule.oled.off,'21:30');assert.equal(data.schedule.rgb.on,'09:00');
+  await req('/api/config',{rgb_enable:false});await b.refresh();assert.equal(a.states['rgb.enabled'].val,false);
+  // The interval around current local time is always in the night window.
+  const now=new Date();
+  const hhmm=offset=>{const m=(now.getHours()*60+now.getMinutes()+offset+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+  await write('oled.schedule.enabled',false);
+  await write('oled.schedule.off',hhmm(-10));
+  await write('oled.schedule.on',hhmm(10));
+  await write('oled.schedule.enabled',true);
+  assert.equal(a.states['oled.schedule.night'].val,true);
+  assert.equal(a.states['oled.enabled'].val,true);
+  assert.equal(a.states['oled.actual_enabled'].val,false);
+  await write('oled.schedule.enabled',false);assert.equal(a.states['oled.actual_enabled'].val,true);
+ }finally{b.stop();}
+});

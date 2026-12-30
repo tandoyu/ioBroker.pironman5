@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pironman 5 Control</title>
+<style>
+:root{color-scheme:dark;--bg:#0e141d;--panel:#17212d;--border:#2a3848;--ink:#eef3f8;--muted:#a3b2c4;--accent:#50dbc1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:36px 24px 70px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;gap:12px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1.3px;margin:0;font-weight:650}h2{font-size:19px;margin:0 0 20px;letter-spacing:-.3px}p{margin:5px 0;color:var(--muted)}.status{font-size:13px;border:1px solid var(--border);border-radius:20px;padding:7px 12px;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#dfaa61;margin-right:8px}.online .dot{background:var(--accent)}.offline .dot{background:#ff8080}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:21px}.metric label{font-size:13px;color:var(--muted)}.reading{font-size:32px;font-weight:650;letter-spacing:-1px;margin:8px 0 0;font-variant-numeric:tabular-nums}.unit{font-size:15px;color:var(--muted);font-weight:400}.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.fan{grid-column:1/-1}.fan-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.fan-grid input{position:absolute;opacity:0}.fan-grid label{cursor:pointer;min-height:64px;display:grid;place-items:center;border:1px solid var(--border);border-radius:9px;text-align:center;padding:8px}.fan-grid input:checked+label{background:#193e3a;border-color:var(--accent);color:var(--accent)}.fan-grid input:focus-visible+label{outline:2px solid white}.field{margin:19px 0}.line{display:flex;align-items:center;justify-content:space-between;gap:14px}.line output{color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent);margin:14px 0 0}input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:19px;height:19px;vertical-align:middle}select,input[type=number]{background:#101923;color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:10px;max-width:100%;font:inherit}select{width:100%}input[type=number]{width:106px}input[type=color]{height:43px;width:75px;border:1px solid var(--border);background:#101923;border-radius:8px;padding:4px}.pages{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pages label{color:var(--muted)}.hint{font-size:12px;color:var(--muted)}.toolbar{position:static;background:#111a24f5;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border);padding:16px;border-radius:12px;margin-top:22px;box-shadow:0 8px 30px #0005}button{font:inherit;font-weight:650;border-radius:8px;border:1px solid var(--border);padding:11px 17px;background:#233143;color:var(--ink);cursor:pointer}button.primary{background:var(--accent);color:#082522;border:0}button:disabled,fieldset:disabled{opacity:.5;cursor:default}fieldset{border:0;padding:0;min-width:0;margin:0}.actions{display:flex;gap:8px;flex-shrink:0}#notice{font-size:13px;color:var(--muted)}#notice.error{color:#ff9797}footer{margin-top:20px;font-size:12px;color:var(--muted)}@media(max-width:680px){main{padding:21px 14px 40px}.metrics{grid-template-columns:1fr 1fr;gap:10px}.layout{grid-template-columns:1fr}.card{padding:17px}.fan-grid{grid-template-columns:repeat(2,1fr)}.reading{font-size:27px}.toolbar{flex-wrap:wrap}.actions{width:100%}.actions{flex-wrap:wrap}.actions button{flex:1;min-width:0;padding:10px 8px;font-size:13px}header{align-items:flex-start}}
+</style><style>
+.curve-card{margin-bottom:20px}.curve-card h2{margin-bottom:4px}.curve-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.curve-table{display:grid;grid-template-columns:72px repeat(3,minmax(80px,1fr));gap:10px;align-items:center}.curve-table input{width:100%;min-width:0}.curve-table{align-items:start}.curve-stage{height:44px;display:flex;align-items:center}.curve-pwm,.curve-hyst{min-height:44px;display:flex;flex-direction:column;justify-content:center}.curve-pwm-value,.curve-hyst{font-variant-numeric:tabular-nums}.curve-table .curve-label{font-size:12px;color:var(--muted)}.curve-stage{font-weight:550;padding:9px 5px;border-radius:6px}.curve-stage.active{color:var(--accent);background:#193e3a}.curve-bar{height:6px;background:#0e141d;border-radius:4px;margin:6px 0 0;overflow:hidden}.curve-bar i{display:block;height:100%;background:var(--accent)}.curve-current{color:var(--muted);font-size:12px;margin-top:3px}.curve-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.curve-command{width:100%;min-height:86px;margin-top:12px;background:#101923;color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:12px;font:13px/1.5 monospace;resize:vertical}.curve-command[hidden]{display:none}.curve-info{font-size:12px;color:var(--muted)}.curve-error{color:#ff9797}@media(max-width:680px){.curve-table{grid-template-columns:48px repeat(3,minmax(0,1fr));gap:6px}.curve-table input{padding:8px 3px}.curve-stage{font-size:12px}.curve-current{font-size:11px}}
+</style><style>
+.fan-grid label{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:88px}.fan-threshold{font-size:12px;color:var(--muted);font-weight:400;line-height:1.45}.fan-grid input:checked+label .fan-threshold{color:#a7e4d8}.schedule{border-top:1px solid var(--border);padding-top:17px;margin-top:22px}.schedule .line{margin-bottom:10px}.schedule-times{display:grid;grid-template-columns:1fr 1fr;gap:12px}.schedule-times label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}.schedule-times input{width:100%;min-width:0;background:#101923;color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:10px;font:inherit}.schedule-status{font-size:12px;margin-top:10px;color:var(--muted)}.schedule-status.night{color:var(--accent)}
+</style></head>
+<body><main><header><div><h1>Pironman 5 Control</h1><p>Raspberry Pi · Gehäusesteuerung</p></div><div class="status" id="status"><span class="dot"></span><span id="statusText">Verbinden …</span></div></header>
+<section class="metrics" aria-label="Live-Messwerte">
+<div class="card metric"><label>CPU-Temperatur</label><div class="reading"><span id="cpu">–</span> <span class="unit">°C</span></div></div>
+<div class="card metric"><label>NVMe-Temperatur</label><div class="reading"><span id="nvme">–</span> <span class="unit">°C</span></div></div>
+<div class="card metric"><label>CPU-Lüfter (PWM)</label><div class="reading"><span id="fan">–</span> <span class="unit">U/min</span></div></div>
+<div class="card metric"><label>RAM belegt</label><div class="reading"><span id="ram">–</span> <span class="unit">%</span></div></div>
+</section>
+<section class="card curve-card" aria-label="CPU-Lüfterkurve">
+<div class="curve-head"><div><h2>CPU-Lüfterkurve</h2><p class="hint">PWM-Regelung durch Raspberry Pi OS</p></div><div class="status" id="curveLevel">Stufe –</div></div>
+<div class="curve-table" id="curveTable">
+<span class="curve-label">Stufe</span><span class="curve-label">Start (°C)</span><span class="curve-label">PWM (%)</span><span class="curve-label">Hysterese (°C)</span>
+</div>
+<p class="curve-info" id="curveReadout">Aktive Werte werden geladen …</p>
+<p class="hint">Temperaturgrenzen werden sofort übernommen und beim nächsten Systemstart wiederhergestellt. PWM und Hysterese werden angezeigt und folgen der Kernel-Konfiguration.</p>
+</section>
+<form id="settings"><fieldset id="controls" disabled><div class="layout">
+<section class="card fan"><h2>Gehäuselüfter</h2><div class="fan-grid">
+<input type="radio" name="gpio_fan_mode" value="0" id="f0"><label for="f0"><span>Immer an</span><span class="fan-threshold" id="fanThreshold0">Dauerbetrieb</span></label>
+<input type="radio" name="gpio_fan_mode" value="1" id="f1"><label for="f1"><span>Performance</span><span class="fan-threshold" id="fanThreshold1">–</span></label>
+<input type="radio" name="gpio_fan_mode" value="2" id="f2"><label for="f2"><span>Kühl</span><span class="fan-threshold" id="fanThreshold2">–</span></label>
+<input type="radio" name="gpio_fan_mode" value="3" id="f3"><label for="f3"><span>Ausgewogen</span><span class="fan-threshold" id="fanThreshold3">–</span></label>
+<input type="radio" name="gpio_fan_mode" value="4" id="f4"><label for="f4"><span>Leise</span><span class="fan-threshold" id="fanThreshold4">–</span></label>
+</div><p class="hint">Die Gehäuselüfter folgen den CPU-Lüfterstufen. Ein-/Ausschalttemperaturen werden aus der Lüfterkurve berechnet. * Geänderte Werte gelten nach Übernehmen.</p></section>
+<section class="card"><h2>OLED-Display</h2>
+<label class="line">Display eingeschaltet<input type="checkbox" name="oled_enable"></label>
+<div class="field"><label class="line" for="oled_brightness">Helligkeit<output id="oled_brightness_v"></output></label><input id="oled_brightness" name="oled_brightness" type="range" min="0" max="100"></div>
+<div class="field line"><label for="oled_sleep_timeout">Abschalten nach (Sek.)</label><input id="oled_sleep_timeout" name="oled_sleep_timeout" type="number" min="0" max="3600" required></div><p class="hint">0 = dauerhaft an. Für das OLED ist eine kurze Abschaltzeit schonender.</p>
+<div class="field"><label for="oled_rotation">Ausrichtung</label><select name="oled_rotation" id="oled_rotation"><option value="0">Normal (0°)</option><option value="180">Gedreht (180°)</option></select></div>
+<div class="field">Anzeigeseiten<div class="pages"><label><input type="checkbox" name="oled_pages" value="mix"> Übersicht</label><label><input type="checkbox" name="oled_pages" value="performance"> Leistung</label><label><input type="checkbox" name="oled_pages" value="ips"> Netzwerk</label><label><input type="checkbox" name="oled_pages" value="disk"> Speicher</label></div></div>
+<div class="schedule">
+<label class="line">Nachtabschaltung<input type="checkbox" id="oled_schedule_enabled"></label>
+<div class="schedule-times"><label>Ausschalten<input type="time" id="oled_schedule_off" required></label><label>Einschalten<input type="time" id="oled_schedule_on" required></label></div>
+<p class="schedule-status" id="oled_schedule_status">Zeitplan wird geladen …</p><p class="hint">Der Ein/Aus-Schalter bleibt deine Grundeinstellung. Zeiten gelten täglich nach der Uhrzeit des Raspberry Pi.</p>
+</div></section>
+<section class="card"><h2>RGB-Beleuchtung</h2><label class="line">Beleuchtung eingeschaltet<input type="checkbox" name="rgb_enable"></label>
+<div class="field line"><label for="rgb_color">Farbe</label><input type="color" name="rgb_color" id="rgb_color"></div>
+<div class="field"><label for="rgb_style">Lichteffekt</label><select id="rgb_style" name="rgb_style"><option value="solid">Dauerlicht</option><option value="breathing">Atmen</option><option value="flow">Lauflicht</option><option value="flow_reverse">Lauflicht rückwärts</option><option value="rainbow">Regenbogen</option><option value="rainbow_reverse">Regenbogen rückwärts</option><option value="hue_cycle">Farbwechsel</option></select></div>
+<div class="field"><label class="line" for="rgb_brightness">Helligkeit<output id="rgb_brightness_v"></output></label><input id="rgb_brightness" name="rgb_brightness" type="range" min="0" max="100"></div>
+<div class="field"><label class="line" for="rgb_speed">Geschwindigkeit<output id="rgb_speed_v"></output></label><input id="rgb_speed" name="rgb_speed" type="range" min="0" max="100"></div>
+<div class="schedule">
+<label class="line">Nachtabschaltung<input type="checkbox" id="rgb_schedule_enabled"></label>
+<div class="schedule-times"><label>Ausschalten<input type="time" id="rgb_schedule_off" required></label><label>Einschalten<input type="time" id="rgb_schedule_on" required></label></div>
+<p class="schedule-status" id="rgb_schedule_status">Zeitplan wird geladen …</p><p class="hint">Der Ein/Aus-Schalter bleibt deine Grundeinstellung. Zeiten gelten täglich nach der Uhrzeit des Raspberry Pi.</p>
+</div></section></div></fieldset><div class="toolbar"><span id="notice" role="status">Einstellungen werden geladen …</span><div class="actions"><button type="button" id="curveRestore" title="Nur CPU-Lüftertemperaturen auf Werkseinstellungen setzen" disabled>Werkseinstellungen</button><button type="button" id="reset" disabled>Verwerfen</button><button type="submit" class="primary" id="save" disabled>Übernehmen</button></div></div></form><footer>Lokaler Betrieb · Keine Datenbank · Live-Messwerte alle 3 Sekunden</footer></main>
+<script>
+const $=id=>document.getElementById(id), form=$('settings'), controls=$('controls');
+const numbers=['gpio_fan_mode','oled_brightness','oled_rotation','oled_sleep_timeout','rgb_brightness','rgb_speed'];
+const ranges=['oled_brightness','rgb_brightness','rgb_speed'];
+let baseline=null, planBaseline=null, busy=false, loading=false, dirty=false, online=false;
+const channels=['oled','rgb'];
+function planFields(d){return Object.fromEntries(channels.map(k=>[k,{enabled:d[k].enabled,off:d[k].off,on:d[k].on}]))}
+function populatePlan(d){for(const k of channels){$(k+'_schedule_enabled').checked=d[k].enabled;$(k+'_schedule_off').value=d[k].off;$(k+'_schedule_on').value=d[k].on}}
+function collectPlan(){return Object.fromEntries(channels.map(k=>[k,{enabled:$(k+'_schedule_enabled').checked,off:$(k+'_schedule_off').value,on:$(k+'_schedule_on').value}]))}
+function planChanged(){return JSON.stringify(collectPlan())!==JSON.stringify(planBaseline)}
+function showPlan(d,error){
+ for(const k of channels){
+  const n=$(k+'_schedule_status'), v=d[k];
+  n.classList.toggle('night',v.enabled&&v.night);
+  n.textContent=error?'Zeitsteuerung: '+error:!v.enabled?'Zeitsteuerung aus':v.night?'Nachtpause aktiv · tagsüber gilt der Ein/Aus-Schalter':v.actual_enabled?'Tagesbetrieb · eingeschaltet':'Tagesbetrieb · manuell ausgeschaltet';
+ }
+}
+function fanThresholds(){
+ const fmt=v=>v.toLocaleString('de-DE',{maximumFractionDigits:1})+' °C';
+ for(let i=0;i<4;i++){
+  const stage=curveData?.stages?.[i], row=curveRows[i], el=$('fanThreshold'+(i+1));
+  if(!stage||typeof stage.temp!=='number'||typeof stage.hyst!=='number'){el.textContent='–';continue}
+  const draft=row.input.value!==''&&row.input.checkValidity()?Number(row.input.value):null;
+  const temp=curveDirty?draft:stage.temp;
+  el.textContent=temp===null?'Ungültiger Wert':'Ein '+fmt(temp)+' · Aus < '+fmt(temp-stage.hyst)+(temp!==stage.temp?' *':'');
+ }
+}
+function status(ok){online=ok;$('status').className='status '+(ok?'online':'offline');$('statusText').textContent=ok?'Verbunden':'Nicht erreichbar';buttons()}
+function notice(s,error=false){$('notice').textContent=s;$('notice').className=error?'error':''}
+function labels(){ranges.forEach(k=>$(k+'_v').textContent=form.elements[k].value+' %')}
+function buttons(){controls.disabled=!baseline||!planBaseline||busy||!online;$('save').disabled=!(dirty||curveDirty)||busy||!online||(curveDirty&&!curveAvailable());$('reset').disabled=!(dirty||curveDirty)||busy;$('curveRestore').disabled=!curveAvailable()||busy||!online;curveButtons();fanThresholds()}
+function populate(c){Object.entries(c).forEach(([k,v])=>{if(v===null)return;const elm=form.elements[k];if(!elm)return;if(k==='oled_pages'){Array.from(elm).forEach(x=>x.checked=v.includes(x.value))}else if(k==='gpio_fan_mode'){elm.value=String(v)}else if(elm.type==='checkbox'){elm.checked=v}else{elm.value=v}});labels()}
+function collect(){const c={};Object.keys(baseline).forEach(k=>{if(baseline[k]===null)return;const elm=form.elements[k];if(k==='oled_pages'){const selected=Array.from(elm).filter(x=>x.checked).map(x=>x.value);c[k]=[...baseline[k].filter(x=>selected.includes(x)),...selected.filter(x=>!baseline[k].includes(x))]}else if(elm.type==='checkbox')c[k]=elm.checked;else if(numbers.includes(k))c[k]=Number(elm.value);else c[k]=elm.value});return c}
+function changes(){const c=collect();return Object.fromEntries(Object.entries(c).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(baseline[k])))}
+async function request(path,opts){const r=await fetch(path,{cache:'no-store',...opts});const j=await r.json();if(!r.ok)throw Error(j.error||'Anfrage fehlgeschlagen');return j}
+async function poll(){if(busy||loading)return;loading=true;try{const d=await request('/api/status');if(busy)return;renderCurve(d.fan_curve);Object.entries(d.sensors).forEach(([k,v])=>$(k).textContent=v===null?'–':v.toLocaleString('de-DE',{maximumFractionDigits:1}));showPlan(d.schedule,d.schedule_error);if(!dirty){const first=!baseline;baseline=d.config;planBaseline=planFields(d.schedule);populate(baseline);populatePlan(planBaseline);if(first)notice('Bereit.');}status(true)}catch(e){status(false);notice(e.message,true)}finally{loading=false}}
+function pendingNotice(){notice(dirty||curveDirty?'Ungespeicherte Änderungen':'Keine Änderungen');buttons();}
+form.addEventListener('input',()=>{if(!baseline||busy)return;labels();dirty=Object.keys(changes()).length>0||planChanged();pendingNotice()});
+$('reset').onclick=()=>{if(baseline)populate(baseline);if(planBaseline)populatePlan(planBaseline);dirty=false;loadCurveValues();curveDirty=false;notice('Änderungen verworfen.');buttons();poll()};
+form.onsubmit=async e=>{
+ e.preventDefault();if(!(dirty||curveDirty)||busy||!online)return;
+ const patch=dirty?changes():{};
+ const plan=collectPlan();
+ if(channels.some(k=>!plan[k].off||!plan[k].on||(plan[k].enabled&&plan[k].off===plan[k].on))){notice('Bitte unterschiedliche Ein- und Ausschaltzeiten wählen.',true);return;}
+ const temps=curveDirty?curveRows.map(r=>Number(r.input.value)):null;
+ if(patch.oled_pages&&patch.oled_pages.length===0){notice('Bitte mindestens eine OLED-Seite auswählen.',true);return}
+ if(temps&&(!curveAvailable()||!curveRows.every(r=>r.input.value!==''&&r.input.checkValidity())||!temps.every((v,i)=>i===0||v-temps[i-1]>=2))){notice('Bitte gültige CPU-Lüftertemperaturen mit mindestens 2 °C Abstand eingeben.',true);return}
+ busy=true;buttons();notice('Einstellungen werden übernommen …');
+ let saved=[];
+ const post=(path,data)=>request(path,{method:'POST',headers:{'Content-Type':'application/json','X-Pironman-Control':'1'},body:JSON.stringify(data)});
+ try{
+  if(temps){const d=await post('/api/fan-curve',{temps:temps.map(v=>Math.round(v*1000))});curveDirty=false;curveData=d.fan_curve;renderCurve(curveData);loadCurveValues();saved.push('CPU-Lüfter');}
+  if(dirty){const d=await post('/api/settings',{config:patch,schedule:planChanged()?plan:null});baseline=d.config;planBaseline=planFields(d.schedule);populate(baseline);populatePlan(planBaseline);showPlan(d.schedule,d.schedule_error);dirty=false;saved.push('Gehäuse / OLED / RGB');}
+  notice('Einstellungen gespeichert.');
+ }catch(e){notice((saved.length?saved.join(', ')+' gespeichert. Weitere Änderung fehlgeschlagen: ':'')+e.message,true);}
+ finally{busy=false;buttons();poll();}
+};
+const factoryT=[50,60,67.5,75];
+let curveData=null,curveDirty=false;
+const curveRows=[];
+for(let i=0;i<4;i++){
+ const stage=document.createElement('div');stage.className='curve-stage';stage.textContent=String(i+1);
+ const tempCell=document.createElement('div'),input=document.createElement('input');input.type='number';input.min=30;input.max=factoryT[i];input.step=0.5;input.disabled=true;input.setAttribute('aria-label','Stufe '+(i+1)+' Starttemperatur');
+ const active=document.createElement('div');active.className='curve-current';active.textContent='Aktiv: –';tempCell.append(input,active);
+ const pwmCell=document.createElement('div'),pwm=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('i');pwm.textContent='–';pwm.className='curve-pwm-value';pwmCell.className='curve-pwm';bar.className='curve-bar';bar.append(fill);pwmCell.append(pwm,bar);
+ const hyst=document.createElement('div');hyst.className='curve-hyst';hyst.textContent='–';
+ input.addEventListener('input',()=>{curveDirty=curveRows.some((r,i)=>r.input.value===''||Number(r.input.value)!==curveData?.stages?.[i]?.temp);pendingNotice();});
+ $('curveTable').append(stage,tempCell,pwmCell,hyst);curveRows.push({stage,input,active,pwm,fill,hyst});
+}
+function curveAvailable(){return !!(curveData?.live_available&&curveData?.level!==null&&curveData?.stages?.length===4);}
+function curveButtons(){curveRows.forEach(row=>row.input.disabled=!curveAvailable()||busy||!online);}
+function loadCurveValues(){
+ if(curveData?.stages?.length!==4)return;
+ curveRows.forEach((row,i)=>row.input.value=curveData.stages[i].temp);
+ curveDirty=false;curveButtons();fanThresholds();
+}
+function renderCurve(data){
+ if(!data)return;
+ curveData=data;
+ $('curveLevel').textContent=data.level===null?'Keine Lüfterdaten':data.level===0?'Stufe 0 · Aus':'Stufe '+data.level+' · Aktiv';
+ curveRows.forEach((row,i)=>{
+  const stage=data.stages[i];
+  row.stage.classList.toggle('active',data.level===i+1);
+  row.active.textContent='Aktiv: '+(stage?.temp??'–')+' °C';
+  row.pwm.textContent=stage?.pwm===null||stage?.pwm===undefined?'–':stage.pwm+' %';
+  row.fill.style.width=(stage?.pwm??0)+'%';
+  row.hyst.textContent=stage?.hyst===null||stage?.hyst===undefined?'–':stage.hyst+' °C';
+ });
+ $('curveReadout').textContent=!data.live_available?'Live-Lüfterdienst nicht verfügbar.':data.stages.length!==4?'Keine unterstützte PWM-Kurve erkannt.':'Aktive Werte direkt aus dem Kernel. Einschalttemperaturen dürfen nur bis zum jeweiligen Werkswert erhöht werden.';
+ if(!curveDirty&&!busy)loadCurveValues();
+ curveButtons();fanThresholds();
+}
+$('curveRestore').onclick=()=>{curveRows.forEach((r,i)=>r.input.value=factoryT[i]);curveDirty=curveRows.some((r,i)=>Number(r.input.value)!==curveData?.stages?.[i]?.temp);notice(curveDirty?'CPU-Lüfter-Werkseinstellungen vorbereitet. Zum Anwenden Übernehmen drücken.':'CPU-Lüfter bereits auf Werkseinstellungen.');buttons();};
+poll();setInterval(poll,3000);
+</script></body></html>

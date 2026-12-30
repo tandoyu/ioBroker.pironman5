@@ -1,0 +1,84 @@
+{
+  "pironman5/pironman5/variants/modules/oled.py": {
+    "original": "fbf237a5f7cc905fa846d375a6b2a6bf3a13e1fd5f5d52300e77227d0c691f68",
+    "patched": "43f89141db3a49ccc976ec3dcbbffba2621193cc3c013a4772378d05019e8829",
+    "replacements": [
+      [
+        "'oled_enable': True,",
+        "'oled_enable': True,\n        'oled_brightness': 35,"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/addons/oled/__init__.py": {
+    "original": "dd504c96afc22567634ece509bb135a30801fc83633d550bee3e82644241ebdd",
+    "patched": "6b5690e9f5329b090c561a572194ac9e9dcdab899a3cccfa5d6fa080810a5cd3",
+    "replacements": [
+      [
+        "'oled_enable': True,",
+        "'oled_enable': True,\n        'oled_brightness': 35,"
+      ],
+      [
+        "        if \"oled_enable\" in config:",
+        "        if \"oled_brightness\" in config:\n            self.brightness = constrain(\n                int(config[\"oled_brightness\"]), 0, 100)\n            patch[\"oled_brightness\"] = self.brightness\n        if \"oled_enable\" in config:"
+      ],
+      [
+        "        self.wake_start_time = time.time()\n\n        while self.running:",
+        "        self.wake_start_time = time.time()\n        last_brightness = None\n\n        while self.running:\n            brightness = getattr(self, \"brightness\", 35)\n            if brightness != last_brightness:\n                self.oled.oled.set_contrast(\n                    round(brightness * 255 / 100))\n                last_brightness = brightness"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/addons/oled/pages/ips.py": {
+    "original": "1c17db7f7ee6d0776166b98d24bc103140c7d52f2afdd5289e206b2df80eac4e",
+    "patched": "cd13303f3035ba4b839193070709addd56c9fbdca4da6bac9aa66141ea76b561",
+    "replacements": [
+      [
+        "ips = data.get('ips', [])",
+        "ips = {name: ip for name, ip in (data.get('ips') or {}).items() if name.startswith(('eth', 'en', 'wlan', 'wl'))}"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/addons/oled/pages/mix.py": {
+    "original": "a708efe3ef1123334cabd8751e6031a5a5843ed14c1541832a836444725cbe8d",
+    "patched": "f6b8994495166beacf8b2fd59f00a61fab96377cf8420bbfb9a09063235c147c",
+    "replacements": [
+      [
+        "ips = data.get('ips', [])",
+        "ips = {name: ip for name, ip in (data.get('ips') or {}).items() if name.startswith(('eth', 'en', 'wlan', 'wl'))}"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/libs/utils.py": {
+    "original": "f3a94b2f57c11fe768c3b085afcfb3cae8b91b372f40a53e8614ed34d18f1971",
+    "patched": "fbe31ed7d0fcf4c2318b1e54c14412eb61c998b76981d50f1c19e82eb0ceba41",
+    "replacements": [
+      [
+        "    return path.join(FONT_PATH, name)",
+        "    # Pironman5 Control 2026-12-30: use separately installed free OS fonts.\n    fonts = {\"UbuntuSans-Regular.ttf\": \"DejaVuSans.ttf\",\n             \"UbuntuMono-Regular.ttf\": \"DejaVuSansMono.ttf\",\n             \"Minecraftia-Regular.ttf\": \"DejaVuSansMono.ttf\"}\n    return path.join(\"/usr/share/fonts/truetype/dejavu\", fonts[name])"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/addons/oled/pages/rpi_power.py": {
+    "original": "06c6fa841d27572e110193dd736264f28293d2b0fa2b8620b1300b6274758be8",
+    "patched": "257306a5975ab590e32f8cf6fb5a5416b7e3c520254af7e8da034cc1cd863d7e",
+    "replacements": [
+      [
+        "get_icon('raspberry_icon_48.png')",
+        "get_icon('icon_device_48.png')"
+      ],
+      [
+        "get_icon('sunfounder.ico')",
+        "get_icon('icon_power_32.png')"
+      ]
+    ]
+  },
+  "pm_auto/pm_auto/libs/ssd1306.py": {
+    "original": "122bbafe24aa9dc6db488da1ba5d761e57f54d92840c37c8093c7dd1ddb289fa",
+    "patched": "0aebc0fc699bb5a4793f1172559eafb3866a1d14b60a0f3bff86b1423929c064",
+    "replacements": [
+      [
+        "        text_width = font.getlength(text)\n        if align ==",
+        "        # Pironman5 Control 2026-12-30: prevent horizontal clipping with OS fonts.\n        if align == \"left\":\n            available = self.image.width - x\n        elif align == \"center\":\n            available = 2 * min(x, self.image.width - x)\n        else:\n            available = x\n        while size > 7 and font.getlength(text) > available:\n            size -= 1\n            font = ImageFont.truetype(font_path or self.font_path, size)\n        text_width = font.getlength(text)\n        if align =="
+      ]
+    ]
+  }
+}

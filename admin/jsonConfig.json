@@ -1,0 +1,58 @@
+{
+  "type": "panel",
+  "items": {
+    "title": {
+      "type": "header",
+      "text": {
+        "de": "Pironman 5 – Hardware-Ersteinrichtung",
+        "en": "Pironman 5 – initial hardware setup"
+      },
+      "size": 2
+    },
+    "notice": {
+      "type": "staticText",
+      "text": {
+        "de": "Experimenteller Test: installiert Linux-Pakete, Systemdienste und Boot-Konfiguration. Nur Raspberry Pi 5 mit Trixie ARM64 auf gesicherter SD-Karte, NVMe darf eingebaut, aber nicht eingehängt oder aktiv sein. Kein automatischer Neustart. Nur im vertrauenswürdigen LAN.",
+        "en": "Experimental setup changes Linux packages, services and boot configuration. Raspberry Pi 5, Trixie ARM64, backed-up SD card, NVMe may be installed but must not be mounted or in use, trusted LAN only. No automatic reboot."
+      },
+      "sm": 12
+    },
+    "setupApproved": {
+      "type": "checkbox",
+      "label": {
+        "de": "Ich bestätige die gesicherte Test-SD, unbenutzte NVMe und Systemänderungen.",
+        "en": "I confirm the backed-up test SD, unused NVMe and system changes."
+      },
+      "sm": 12,
+      "doNotSave": true,
+      "default": false
+    },
+    "installHardware": {
+      "type": "sendTo",
+      "label": {
+        "de": "Hardware installieren",
+        "en": "Install hardware"
+      },
+      "command": "hardwareInstall",
+      "jsonData": "{\"confirmed\": ${data.setupApproved}}",
+      "disabled": "!data.setupApproved",
+      "showProcess": true,
+      "timeout": 10000,
+      "sm": 12,
+      "result": {
+        "started": {
+          "de": "Vorprüfung gestartet. Ergebnis im Datenpunkt info.setupStatus.",
+          "en": "Preflight started. Check the info.setupStatus state."
+        }
+      }
+    },
+    "statusInfo": {
+      "type": "staticText",
+      "text": {
+        "de": "Fortschritt unter Objekte → pironman5.0 → info → setupStatus.",
+        "en": "Progress: Objects → pironman5.0 → info → setupStatus."
+      },
+      "sm": 12
+    }
+  }
+}

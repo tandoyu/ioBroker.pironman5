@@ -1,0 +1,25 @@
+[Unit]
+Description=Local Pironman 5 Control Center
+After=network.target pironman5.service
+
+[Service]
+Type=simple
+User=pironman-control
+Group=pironman-control
+WorkingDirectory=/opt/pironman5-control
+ExecStart=/usr/bin/python3 -B /opt/pironman5-control/app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/pironman5/config.json
+UMask=0077
+StateDirectory=pironman5-control
+StateDirectoryMode=0700
+EnvironmentFile=/etc/pironman5-control/network.conf
+
+[Install]
+WantedBy=multi-user.target
+

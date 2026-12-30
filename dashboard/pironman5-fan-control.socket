@@ -1,0 +1,12 @@
+[Unit]
+Description=Pironman5 restricted CPU fan temperature socket
+
+[Socket]
+ListenStream=/run/pironman5-fan-control.sock
+SocketUser=root
+SocketGroup=pironman-control
+SocketMode=0660
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

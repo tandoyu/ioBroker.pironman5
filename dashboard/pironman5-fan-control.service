@@ -1,0 +1,26 @@
+[Unit]
+Description=Pironman5 restricted CPU fan temperature service
+Requires=pironman5-fan-control.socket
+After=pironman5-fan-control.socket systemd-udev-trigger.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /usr/local/lib/pironman5-fan-control/daemon.py
+User=root
+Group=root
+StateDirectory=pironman5-fan-control
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
