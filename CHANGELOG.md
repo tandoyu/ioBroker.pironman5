@@ -1,3 +1,9 @@
+# 0.3.7 – RGB readback and simpler setup
+
+- Show current RGB state in a read-only input and request the actual API color on opening the picker. Add a reload action for the draft.
+- Remove the additional setup checkbox; explicit administrator button click still required, technical preflight unchanged.
+- Hardware package remains 0.3.5.
+
 # 0.3.6 – RGB controls
 
 - Add an RGB preset selector and free color picker in instance settings; preserve direct HEX control and read back API settings.

@@ -93,3 +93,27 @@ test('real HTTP integration against simulator',async(t)=>{
   await write('oled.schedule.enabled',false);assert.equal(a.states['oled.actual_enabled'].val,true);
  }finally{b.stop();}
 });
+
+test('current picker color comes from API, not previous state or default, and does not write',async()=>{
+ const a=adapter(), d=initial();let calls=[];
+ d.config.rgb_color='#FF0000';
+ const b=new Bridge(a,async(path,data)=>{calls.push([path,data]);return d;});
+ const msg={from:'system.adapter.admin.0',command:'rgbGetColor',callback:{id:5}};
+ await b.getColorMessage(msg);assert.equal(a.replies.at(-1),'#ff0000');
+ d.config.rgb_color='#123456';await b.getColorMessage(msg);assert.equal(a.replies.at(-1),'#123456');
+ assert.ok(calls.every(([path,data])=>path==='/api/status'&&!data));
+ d.config.rgb_color='invalid';await b.getColorMessage(msg);assert.match(a.replies.at(-1).error,/nicht verfügbar/);
+ const count=calls.length;await b.getColorMessage({...msg,from:'system.adapter.javascript.0'});assert.equal(calls.length,count);
+});
+test('admin UI loads current color and retains explicit hardware action without checkbox',()=>{
+ const items=require('../admin/jsonConfig.json').items;
+ assert.equal(items.rgbChoice.default,undefined);
+ assert.equal(items.rgbChoice.defaultSendTo,'rgbGetColor');
+ assert.equal(items.rgbChoice.doNotSave,true);
+ assert.equal(items.rgbActive.readOnly,true);
+ assert.equal(items.rgbActive.control,'input');
+ assert.equal(items.setupApproved,undefined);
+ assert.deepEqual(items.installHardware.data,{confirmed:true});
+ assert.equal(items.installHardware.disabled,'!_alive');
+ assert.equal(require('../package.json').pironmanHardwareVersion,'0.3.5');
+});

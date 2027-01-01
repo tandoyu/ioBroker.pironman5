@@ -17,16 +17,6 @@
       },
       "sm": 12
     },
-    "setupApproved": {
-      "type": "checkbox",
-      "label": {
-        "de": "Ich bestätige die gesicherte Test-SD und Systemänderungen.",
-        "en": "I confirm the backed-up test SD and system changes."
-      },
-      "sm": 12,
-      "doNotSave": true,
-      "default": false
-    },
     "installHardware": {
       "type": "sendTo",
       "label": {
@@ -34,8 +24,7 @@
         "en": "Install / update / repair hardware"
       },
       "command": "hardwareInstall",
-      "jsonData": "{\"confirmed\": ${data.setupApproved}}",
-      "disabled": "!data.setupApproved",
+      "disabled": "!_alive",
       "showProcess": true,
       "timeout": 10000,
       "sm": 12,
@@ -44,7 +33,11 @@
           "de": "Vorprüfung gestartet. Ergebnis im Datenpunkt info.setupStatus.",
           "en": "Preflight started. Check the info.setupStatus state."
         }
-      }
+      },
+      "data": {
+        "confirmed": true
+      },
+      "variant": "outlined"
     },
     "statusInfo": {
       "type": "staticText",
@@ -75,23 +68,31 @@
     "rgbActive": {
       "type": "state",
       "oid": "rgb.color",
-      "control": "text",
+      "control": "input",
       "label": {
         "de": "Aktueller Farbcode",
         "en": "Current color code"
       },
-      "sm": 6
+      "sm": 6,
+      "readOnly": true
     },
     "rgbChoice": {
       "type": "color",
       "label": {
-        "de": "Freie Farbauswahl",
-        "en": "Custom color"
+        "de": "Freie Farbauswahl (Entwurf)",
+        "en": "Custom color (draft)"
       },
-      "default": "#00ffff",
       "doNotSave": true,
       "noClearButton": true,
-      "sm": 6
+      "sm": 6,
+      "defaultSendTo": "rgbGetColor",
+      "allowSaveWithError": true,
+      "button": "Aktuelle Farbe laden",
+      "disabled": "!_alive",
+      "help": {
+        "de": "Aktuelle Farbe laden übernimmt den Farbcode aus der Hardware; Farbe übernehmen sendet die gewählte Farbe.",
+        "en": "Load current color reads the hardware color; Apply color sends the draft."
+      }
     },
     "rgbApply": {
       "type": "sendTo",
@@ -101,7 +102,7 @@
         "en": "Apply color"
       },
       "jsonData": "{\"color\":\"${data.rgbChoice}\"}",
-      "disabled": "!data.rgbChoice",
+      "disabled": "!_alive || !/^#[0-9a-f]{6}$/i.test(data.rgbChoice || '')",
       "showProcess": true,
       "timeout": 30000,
       "sm": 6,
@@ -110,7 +111,8 @@
           "de": "Farbe übernommen.",
           "en": "Color applied."
         }
-      }
+      },
+      "variant": "contained"
     }
   }
 }

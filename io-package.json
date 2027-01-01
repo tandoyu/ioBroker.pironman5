@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -78,6 +78,10 @@
       "0.3.6": {
         "de": "RGB-Farbauswahl und freier Farbwähler in ioBroker, unveränderte Hardware 0.3.5",
         "en": "RGB presets and free color picker in ioBroker, unchanged hardware 0.3.5"
+      },
+      "0.3.7": {
+        "de": "Aktueller RGB-Farbcode, Farbwähler aus Hardware laden, keine zusätzliche Installationsabfrage",
+        "en": "Current RGB color code, load picker from hardware, remove extra setup checkbox"
       }
     },
     "noRepository": true,
@@ -88,8 +92,7 @@
     }
   },
   "native": {
-    "port": 8095,
-    "setupApproved": false
+    "port": 8095
   },
   "objects": [],
   "instanceObjects": []
