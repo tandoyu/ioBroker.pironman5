@@ -1,3 +1,11 @@
+# 0.3.4 – experimental repair and updates
+
+- Detect fresh, verified early failure, completed older package and current package.
+- Resume the observed 0.3.2 failure, retaining the pinned Python environment; compare against an OS-only baseline.
+- Permit APT to upgrade only the bundled hardware package; reject unrelated upgrades, removals and pending configurations.
+- Preserve existing config, schedules, runtime state and boot settings when updating known managed program files.
+- Keep confirmation and SD/NVMe checks. Refuse unknown or later partial layouts. Real Pi repair and update still require validation.
+
 # 0.3.3 – experimental public test
 
 - Fix Python dependency validation on Raspberry Pi OS with system-site-packages: log pre-existing unrelated conflicts and fail on new conflicts or broken Pironman dependencies.

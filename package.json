@@ -1,7 +1,7 @@
 {
   "name": "iobroker.pironman5",
-  "version": "0.3.3",
-  "description": "Lokale Pironman 5 Geh\u00e4usesteuerung f\u00fcr ioBroker",
+  "version": "0.3.4",
+  "description": "Lokale Pironman 5 Gehäusesteuerung für ioBroker",
   "main": "main.js",
   "author": "Pironman5 Control project",
   "license": "GPL-2.0-only",

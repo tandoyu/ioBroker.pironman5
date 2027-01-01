@@ -1,4 +1,4 @@
-# Hardware-Ersteinrichtung (0.3.3, experimentell)
+# Hardware-Ersteinrichtung (0.3.4, experimentell)
 
 Nur auf gesicherter Test-SD: Raspberry Pi 5 mit Pironman 5 Standard,
 64-Bit Raspberry Pi OS Trixie und installiertem ioBroker. Produktive NVMe
@@ -20,10 +20,17 @@ Die OLED-Schriften stammen aus den OS-DejaVu-Paketen; die monochromen
 Symbole entstehen aus eigenem Quellcode. Das Dashboard ist nur für ein
 vertrauenswürdiges LAN und hat keine Nutzeranmeldung.
 
-Bei Fehlschlag nicht wiederholen. Log: /var/log/pironman5-hardware-install.log.
+Bei Fehlschlag zuerst das Protokoll prüfen. Version 0.3.4 kann die
+beobachtete unvollständige Installation vor Erstellung der Konfiguration
+reparieren. Voraussetzung: bekannte Hardware-Paketversion, fehlgeschlagener
+Status, unveränderte Python-Versionen und Patches sowie keine vorhandenen
+Dienste oder Boot-Änderungen. Andere Teilinstallationen werden verweigert.
+Ein vollständiger älterer Stand kann Programmdateien aktualisieren, ohne
+Konfiguration oder Laufzeitdaten zu überschreiben. Gleiche Version: keine
+Änderungen. Adapter-Update über GitHub, Hardware-Update nach Bestätigung.
+Log: /var/log/pironman5-hardware-install.log.
 Sicherungen und Paketliste: /var/backups/pironman5-komplett.*.
-Kein automatisches Rollback und keine bestehende Hardwareinstallation
-überschreiben. Rückkehr durch Wiederherstellung des gesicherten SD-Images.
+Kein automatisches Rollback, keine unbekannte Hardwareinstallation überschreiben. Rückkehr durch Wiederherstellung des gesicherten SD-Images.
 Ersttest auf Hardware noch ausstehend.
 
 Paket aus diesem Quellbaum ohne Root erstellen:

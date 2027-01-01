@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -66,6 +66,10 @@
       "0.3.3": {
         "de": "Python-Abhängigkeitsprüfung berücksichtigt vorhandene Systemkonflikte",
         "en": "Python dependency validation accounts for pre-existing system conflicts"
+      },
+      "0.3.4": {
+        "de": "Gezielte Reparatur und sichere Hardware-Paketupdates",
+        "en": "Targeted repair and safe hardware package updates"
       }
     },
     "noRepository": true,

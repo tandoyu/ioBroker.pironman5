@@ -17,7 +17,8 @@ trap 'echo "Abbruch in Zeile $LINENO. Keine weiteren Installationsschritte. Sich
 
 [ "$(id -u)" = 0 ] || fail "Root erforderlich."
 sha256sum -c SHA256SUMS >/dev/null
-bash "$INST/debian/preflight.sh"
+mode=${1:-fresh}
+bash "$INST/debian/preflight.sh" "$mode"
 network=$(/usr/bin/python3 -B "$INST/debian/network.py")
 read -r lan host <<< "$network"
 [ -n "$lan" ] && [ -n "$host" ] || fail "LAN fehlt."
@@ -49,27 +50,68 @@ verify_patches(){
 }
  backup_dir
  cp -a /boot/firmware/config.txt "$BACKUP/boot-config.txt"
- mkdir -m 0700 "$BACKUP/staging"
- for p in pironman5 pm_auto sf_rpi_status; do
-  tar -xzf "$DIR/vendor/$p/source.tar.gz" -C "$BACKUP/staging" --no-same-owner --no-same-permissions
- done
- /usr/bin/python3 "$INST/patch-vendor.py" "$BACKUP/staging"
- groupadd --system pironman5
- useradd --system --gid pironman5 --groups video,spi,gpio,i2c,input --home-dir "$PM" --no-create-home --shell /usr/sbin/nologin pironman5
- install -d -m 0755 "$PM"
- install -d -m 0750 -o pironman5 -g pironman5 /var/log/pironman5
- # System-site-packages exposes the OS lgpio binding. Venv and installed code stay root-owned.
- python3 -m venv --system-site-packages "$PM/venv"
- "$VENV" "$INST/debian/python-check.py" baseline "$BACKUP/python-check-before.json"
- "$VENV" -m pip install setuptools wheel build requests psutil pyudev argcomplete Pillow smbus2 evdev 'rpi.lgpio>=0.6' adafruit-circuitpython-neopixel-spi adafruit_platformdetect 'Adafruit-Blinka==9.2.0' adafruit-circuitpython-typing 'Adafruit-PureIO>=1.1.7' 'pyftdi>=0.40.0'
- "$VENV" "$INST/create-icons.py" "$BACKUP/staging/pm_auto/pm_auto/assets/icons"
+ if [[ "$mode" = fresh ]]; then
+  mkdir -m 0700 "$BACKUP/staging"
+  for p in pironman5 pm_auto sf_rpi_status; do
+   tar -xzf "$DIR/vendor/$p/source.tar.gz" -C "$BACKUP/staging" --no-same-owner --no-same-permissions
+  done
+  /usr/bin/python3 "$INST/patch-vendor.py" "$BACKUP/staging"
+  groupadd --system pironman5
+  useradd --system --gid pironman5 --groups video,spi,gpio,i2c,input --home-dir "$PM" --no-create-home --shell /usr/sbin/nologin pironman5
+  install -d -m 0755 "$PM"
+  install -d -m 0750 -o pironman5 -g pironman5 /var/log/pironman5
+  python3 -m venv --system-site-packages "$PM/venv"
+  "$VENV" "$INST/debian/python-check.py" baseline "$BACKUP/python-check-before.json"
+  "$VENV" -m pip install setuptools wheel build requests psutil pyudev argcomplete Pillow smbus2 evdev 'rpi.lgpio>=0.6' adafruit-circuitpython-neopixel-spi adafruit_platformdetect 'Adafruit-Blinka==9.2.0' adafruit-circuitpython-typing 'Adafruit-PureIO>=1.1.7' 'pyftdi>=0.40.0'
+  "$VENV" "$INST/create-icons.py" "$BACKUP/staging/pm_auto/pm_auto/assets/icons"
+  "$VENV" -m pip install --no-build-isolation --no-deps "$BACKUP/staging/pironman5" "$BACKUP/staging/pm_auto" "$BACKUP/staging/sf_rpi_status"
+ else
+  # The failed 0.3.2 installation already built the exact pinned wheels.
+  # Reuse only verified versions and patches; a clean venv provides the OS-only baseline.
+  version_check
+  verify_patches
+  /usr/bin/python3 -m venv --system-site-packages "$BACKUP/baseline-venv"
+  "$BACKUP/baseline-venv/bin/python3" "$INST/debian/python-check.py" baseline "$BACKUP/python-check-before.json"
+  echo "Vorhandene Python-Umgebung wird weiterverwendet."
+ fi
  "$VENV" -c 'from PIL import ImageFont; [ImageFont.truetype("/usr/share/fonts/truetype/dejavu/"+f,14) for f in ("DejaVuSans.ttf","DejaVuSansMono.ttf")]'
- "$VENV" -m pip install --no-build-isolation --no-deps "$BACKUP/staging/pironman5" "$BACKUP/staging/pm_auto" "$BACKUP/staging/sf_rpi_status"
  "$VENV" "$INST/debian/python-check.py" verify "$BACKUP/python-check-before.json"
  "$VENV" -m pip freeze --all > "$BACKUP/python-packages.txt"
  version_check
  verify_patches
  "$VENV" -c 'from importlib.metadata import distributions; assert not any(d.metadata.get("Name","").lower().replace("-","_")=="pm_dashboard" for d in distributions())'
+
+ if [[ "$mode" = update ]]; then
+  validate_config "$CONF"
+  # Preserve configuration, ACLs, network, boot configuration and runtime states.
+  cp -a "$CONF" "$BACKUP/config.json"
+  cp -a /etc/pironman5-control "$BACKUP/network"
+  mkdir "$BACKUP/previous-files"
+  changed=0
+  update_file(){
+   local src=$1 dest=$2
+   if ! cmp -s "$src" "$dest"; then
+    cp -a "$dest" "$BACKUP/previous-files/$(basename "$dest")"
+    install -m 0644 "$src" "$dest"
+    changed=1
+   fi
+  }
+  update_file "$DASH/app.py" "$APP/app.py"
+  update_file "$DASH/index.html" "$APP/index.html"
+  update_file "$DASH/daemon.py" "$FAN/daemon.py"
+  update_file "$INST/pironman5.service" "$UNIT/pironman5.service"
+  for name in pironman5-control.service pironman5-fan-control.service pironman5-fan-control.socket; do
+   update_file "$DASH/$name" "$UNIT/$name"
+  done
+  if [[ "$changed" = 1 ]]; then
+   systemctl daemon-reload
+   echo "Nur geänderte Programmdateien aktualisiert. Neustart erforderlich."
+  else
+   echo "Programmdateien bereits aktuell. Keine Hardwarekonfiguration geändert."
+  fi
+  printf '%s\n' "$changed" > /var/lib/pironman5-hardware/update-changed
+  exit 0
+ fi
  # Factory settings are generated with the vendor's pure config function before starting hardware.
  printf base > "$PM/.variant"
  touch "$PM/.no_dashboard"

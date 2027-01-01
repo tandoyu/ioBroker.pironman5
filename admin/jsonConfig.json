@@ -4,8 +4,8 @@
     "title": {
       "type": "header",
       "text": {
-        "de": "Pironman 5 – Hardware-Ersteinrichtung",
-        "en": "Pironman 5 – initial hardware setup"
+        "de": "Pironman 5 – Hardwareinstallation und Updates",
+        "en": "Pironman 5 – hardware setup and updates"
       },
       "size": 2
     },
@@ -30,8 +30,8 @@
     "installHardware": {
       "type": "sendTo",
       "label": {
-        "de": "Hardware installieren",
-        "en": "Install hardware"
+        "de": "Hardware installieren / aktualisieren / reparieren",
+        "en": "Install / update / repair hardware"
       },
       "command": "hardwareInstall",
       "jsonData": "{\"confirmed\": ${data.setupApproved}}",

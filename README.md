@@ -1,6 +1,6 @@
 # ioBroker.pironman5
 
-Experimental open-source test · Version 0.3.3
+Experimental open-source test · Version 0.3.4
 
 Unofficial ioBroker adapter for the SunFounder Pironman 5 enclosure.
 Communicates with a separate local control service via HTTP on
@@ -28,7 +28,7 @@ sources; see installer/README.md.
 - Local Pironman5 Control API; separate experimental installer in installer/
 
 ## Installation / Entwicklung
-Version 0.3.3 ist eine experimentelle Open-Source-Testfassung. Der Adapter wird wie
+Version 0.3.4 ist eine experimentelle Open-Source-Testfassung. Der Adapter wird wie
 gewohnt installiert. In den Instanzeinstellungen erscheint eine Schaltfläche
 für die Hardware-Ersteinrichtung. Voraussetzungen: gesicherte Test-SD,
 NVMe nicht eingehängt und nicht aktiv, Raspberry Pi 5 mit Trixie ARM64 und frische
@@ -86,12 +86,17 @@ snapshots with versions 1.4.4 / 2.0.10 / 1.1.8. No live SunFounder
 Git branch is downloaded. Debian and Python dependencies still need
 repositories and are not all version-pinned. The network must be trusted.
 The installer compares Python dependency diagnostics before and after installation. Pre-existing unrelated conflicts are logged; new conflicts abort setup. Dependencies of the Pironman runtime are also checked separately.
-The package does not automatically reboot, update a previous hardware
-installation or provide complete rollback. On failure check
-`/var/log/pironman5-hardware-install.log`; restore the test SD backup
-rather than repeatedly running the installer. Removing the package does
-not remove the boot configuration entry, data or configuration.
-Initial GitHub adapter installation and the admin UI were verified on a Pi 5. The hardware installation stopped at Python dependency validation in 0.3.2; the corrected hardware setup remains untested on the Pi.
-The OS-provided DTBO is required (never copied or replaced). Only the clean 0.3.3 source tree is intended for public testing. The archived private Git history must stay private.
+The package does not automatically reboot or provide complete rollback.
+0.3.4 supports repair of the observed 0.3.2/0.3.3 failure before config,
+services or boot changes, using the existing verified Python environment.
+A completed 0.3.2/0.3.3 installation can update the managed program files
+without resetting configuration, schedules, runtime states or boot settings.
+Identical installed versions are a no-op. Unknown or partially changed layouts
+are refused. Hardware updates still require the confirmation button in
+ioBroker; GitHub adapter updates alone do not install privileged code.
+On failure check `/var/log/pironman5-hardware-install.log` and do not retry
+blindly. The backed-up SD image remains the rollback option.
+Initial GitHub adapter installation and the admin UI were verified on a Pi 5. The hardware installation stopped at Python dependency validation in 0.3.2; the corrected hardware setup, repair and hardware-update paths remain untested on the Pi.
+The OS-provided DTBO is required (never copied or replaced). Only the clean public source tree is intended for public testing. The archived private Git history must stay private.
 
 Die NVMe darf eingebaut bleiben. Die Vorprüfung akzeptiert nur SD als Root- und Bootpartition und verweigert gemountete NVMe-Partitionen, NVMe-Swap oder aktive NVMe-Blockgeräte. Der Hardwareinstaller schreibt weder auf NVMe-Partitionen noch in die EEPROM-Bootreihenfolge.
