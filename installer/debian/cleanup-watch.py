@@ -13,8 +13,8 @@ PACKAGE = 'pironman5-control-hardware'
 STATE = Path('/var/lib/pironman5-cleanup/observation.json')
 APT = ['/usr/bin/apt-get', '--no-auto-remove', 'purge', PACKAGE]
 ENV = dict(os.environ, LC_ALL='C', DEBIAN_FRONTEND='noninteractive')
-WAIT_SECONDS = 10
-RECHECK_SECONDS = 5
+WAIT_SECONDS = 2
+RECHECK_SECONDS = 1
 MAX_CONFIRM_SECONDS = 45
 MIN_CHECKS = 3
 

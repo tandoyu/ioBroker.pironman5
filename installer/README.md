@@ -1,4 +1,4 @@
-# Hardware-Ersteinrichtung (0.4.1, experimentell)
+# Hardware-Ersteinrichtung (0.4.2, experimentell)
 
 Nur auf gesicherter Test-SD: Raspberry Pi 5 mit Pironman 5 Standard,
 64-Bit Raspberry Pi OS Trixie und installiertem ioBroker. Andere Laufwerke dürfen vorhanden und unabhängig genutzt werden. Die Installationspfade müssen auf der Test-SD liegen. Das Systemoverlay

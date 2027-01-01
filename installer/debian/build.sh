@@ -16,7 +16,7 @@ cp LICENSE "$stage/usr/share/doc/pironman5-control-hardware/copyright"
 cp NOTICE.md "$stage/usr/share/doc/pironman5-control-hardware/NOTICE.md"
 cat > "$stage/DEBIAN/control" <<'CONTROL'
 Package: pironman5-control-hardware
-Version: 0.4.1
+Version: 0.4.2
 Architecture: arm64
 Maintainer: Pironman5 Control project
 Depends: python3-venv, python3-pip, python3-dev, python3-setuptools, liblgpio-dev, python3-lgpio, python3-gpiozero, libjpeg-dev, libfreetype6-dev, libopenjp2-7, build-essential, i2c-tools, acl, curl, iproute2, sudo, adduser, ca-certificates, fonts-dejavu-core, fonts-dejavu-mono
@@ -24,7 +24,7 @@ Description: Experimental local Pironman 5 hardware services
  Experimental SD-card installation test for Raspberry Pi 5.
 CONTROL
 cp installer/debian/preflight.sh "$stage/DEBIAN/preinst"
-sed -i '4i case "${1:-}" in install) ;; upgrade) case "${2:-}" in 0.3.2|0.3.3|0.3.4|0.3.5|0.4.0|0.4.1) ;; *) echo "Nicht unterstützte Hardware-Vorversion."; exit 1;; esac ;; *) exit 1;; esac; set -- auto' "$stage/DEBIAN/preinst"
+sed -i '4i case "${1:-}" in install) ;; upgrade) case "${2:-}" in 0.3.2|0.3.3|0.3.4|0.3.5|0.4.0|0.4.1|0.4.2) ;; *) echo "Nicht unterstützte Hardware-Vorversion."; exit 1;; esac ;; *) exit 1;; esac; set -- auto' "$stage/DEBIAN/preinst"
 cat > "$stage/DEBIAN/postinst" <<'POST'
 #!/bin/bash
 set -euo pipefail
@@ -46,7 +46,7 @@ if /bin/bash "$installer/setup.sh" "$mode" >> "$log" 2>&1; then
   case "$startup" in ready-live|ready-reboot|ready-start-error) ;; *) exit 1 ;; esac
   cat /proc/sys/kernel/random/boot_id > "$dir/boot-id"
   chmod 0644 "$dir/boot-id"
-  printf '0.4.1\n' > "$dir/version"
+  printf '0.4.2\n' > "$dir/version"
   chmod 0644 "$dir/version"
   printf '%s\n' "$startup" > "$dir/status"
   if getent passwd iobroker >/dev/null && getent group iobroker >/dev/null && [[ -x /usr/bin/iobroker ]]; then
@@ -76,5 +76,5 @@ esac
 POSTRM
 chmod 0755 "$stage/DEBIAN/"{preinst,postinst,prerm,postrm}
 find "$stage" -type d -exec chmod 0755 {} +
-dpkg-deb --root-owner-group --build "$stage" hardware/pironman5-control-hardware_0.4.1_arm64.deb
-(cd hardware && sha256sum pironman5-control-hardware_0.4.1_arm64.deb > SHA256SUMS)
+dpkg-deb --root-owner-group --build "$stage" hardware/pironman5-control-hardware_0.4.2_arm64.deb
+(cd hardware && sha256sum pironman5-control-hardware_0.4.2_arm64.deb > SHA256SUMS)

@@ -1,3 +1,9 @@
+# 0.4.2 – shorter removal confirmation delay
+
+- Reduce recheck interval from five seconds to one second and minimum elapsed confirmation time from ten to two seconds.
+- Keep three independent confirmations, final removal checks, safe APT plan, backups and all previous safeguards.
+- 0.4.1 clean reinstall and automatic removal verified on the test Pi. New timing needs real-device validation.
+
 # 0.4.1 – faster hardware removal
 
 - Watch npm package directory changes via systemd path unit; retain a 60-second fallback timer.

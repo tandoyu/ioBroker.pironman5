@@ -1,6 +1,6 @@
 # ioBroker.pironman5
 
-Experimental open-source test · Version 0.4.1
+Experimental open-source test · Version 0.4.2
 
 Unofficial ioBroker adapter for the SunFounder Pironman 5 enclosure.
 Communicates with a separate local control service via HTTP on
@@ -28,7 +28,7 @@ sources; see installer/README.md.
 - Local Pironman5 Control API; separate experimental installer in installer/
 
 ## Installation / Entwicklung
-Version 0.4.1 ist eine experimentelle Open-Source-Testfassung. Die aktivierte Instanz
+Version 0.4.2 ist eine experimentelle Open-Source-Testfassung. Die aktivierte Instanz
 prüft beim Start automatisch den Hardwarezustand. Auf einer gesicherten Test-SD
 (Raspberry Pi 5 mit Pironman 5 Standard, Trixie ARM64 und frischer ioBroker-Basis)
 wird die Erstinstallation bei bestandener Vorprüfung automatisch gestartet.
@@ -71,7 +71,7 @@ It does not operate real hardware. The Debian package contains the dashboard; np
 
 `rgb.color_preset` selects named standard colors; `custom` indicates a custom color (use the color picker in instance settings to set it). `rgb.color` remains writable as #RRGGBB. Both synchronize from the same API. Choosing a color does not change brightness, enable or effect. The RGB color picker is an explicit Apply action, not persistent adapter configuration.
 
-Adapter 0.4.1 includes hardware package 0.4.1; known 0.3.5 and 0.4.0 installations update automatically.
+Adapter 0.4.2 includes hardware package 0.4.2; known 0.3.5, 0.4.0 and 0.4.1 installations update automatically.
 Commands from ioBroker must be written with `ack=false`. The bridge
 polls every five seconds and reads back settings before acknowledging.
 `info.connection` indicates the local API connection, not proof of
@@ -119,8 +119,8 @@ Kein globaler NVMe-Test mehr: Andere Datenträger dürfen eingebaut und anderwei
 ### RGB-Farbwähler
 Der aktuelle Farbcode wird separat angezeigt. Der freie Farbwähler folgt automatisch dem bestätigten Datenpunkt rgb.color, auch nach Änderungen der Standardfarbe oder von außen. Ein eigener Entwurf bleibt bei unveränderter Hardwarefarbe erhalten. „Farbe übernehmen“ schreibt den Entwurf zur Hardware. Der Farbwähler benötigt eine autorisierte Verbindung zum ioBroker-Admin; bei fehlender Verbindung werden keine Farben geschrieben. 
 
-## Automatische Deinstallation (0.4.1)
+## Automatische Deinstallation (0.4.2)
 
-Nur „Adapter löschen“ (vollständige Entfernung), nicht Instanz löschen, Stoppen oder Update. Eine lokale systemd-Pfadüberwachung mit zusätzlichem 60-Sekunden-Timer als Rückfallebene prüft als ioBroker-Benutzer, ob der zuvor installierte Adapter aus der lokalen Host-Datenbank, dem npm-Manifest und dem Paketverzeichnis verschwunden ist. Bei einem Löschverdacht wird laufend nach fünf Sekunden erneut geprüft. Drei erfolgreich abgeschlossene Prüfungen über mindestens zehn Sekunden sind erforderlich. CLI-Laufzeiten und APT verlängern die Gesamtdauer. Bei unklarer Datenbank, fehlender Berechtigung oder unbekanntem Layout wird nicht gelöscht. Es werden ausschließlich das eigene Debian-Paket, dessen Dienste, eigene Dateien und Benutzer sowie der exakt erkannte eigene Boot-Konfigurationsblock entfernt. Gemeinsame Linux-Pakete, ioBroker und Sicherungen bleiben erhalten. Aktuelle Einstellungen werden unter /var/backups/pironman5-removal.* gesichert. Kein automatischer Neustart; bereits beim Boot geladenes Overlay bleibt bis zum nächsten normalen Neustart aktiv.
+Nur „Adapter löschen“ (vollständige Entfernung), nicht Instanz löschen, Stoppen oder Update. Eine lokale systemd-Pfadüberwachung mit zusätzlichem 60-Sekunden-Timer als Rückfallebene prüft als ioBroker-Benutzer, ob der zuvor installierte Adapter aus der lokalen Host-Datenbank, dem npm-Manifest und dem Paketverzeichnis verschwunden ist. Bei einem Löschverdacht wird laufend nach einer Sekunde erneut geprüft. Drei erfolgreich abgeschlossene Prüfungen über mindestens zwei Sekunden sind erforderlich. CLI-Laufzeiten und APT verlängern die Gesamtdauer. Bei unklarer Datenbank, fehlender Berechtigung oder unbekanntem Layout wird nicht gelöscht. Es werden ausschließlich das eigene Debian-Paket, dessen Dienste, eigene Dateien und Benutzer sowie der exakt erkannte eigene Boot-Konfigurationsblock entfernt. Gemeinsame Linux-Pakete, ioBroker und Sicherungen bleiben erhalten. Aktuelle Einstellungen werden unter /var/backups/pironman5-removal.* gesichert. Kein automatischer Neustart; bereits beim Boot geladenes Overlay bleibt bis zum nächsten normalen Neustart aktiv.
 
-Vor dem ersten Löschtest Timer prüfen: `systemctl is-active pironman5-cleanup.timer`, Log: `sudo journalctl -u pironman5-cleanup.service -n 25 --no-pager` (muss eine erkannte Installation melden). Die vorhandene Berechtigung für `/usr/bin/apt-get -y --no-auto-remove purge pironman5-control-hardware` ist erforderlich. Die vollständige Deinstallation wurde mit 0.4.0 auf dem Test-Pi erfolgreich bestätigt; der schnellere Pfadtrigger und die verkürzte Wartezeit von 0.4.1 müssen noch auf dem Pi getestet werden. Zusätzlich muss pironman5-cleanup.path aktiv sein.
+Vor dem ersten Löschtest Timer prüfen: `systemctl is-active pironman5-cleanup.timer`, Log: `sudo journalctl -u pironman5-cleanup.service -n 25 --no-pager` (muss eine erkannte Installation melden). Die vorhandene Berechtigung für `/usr/bin/apt-get -y --no-auto-remove purge pironman5-control-hardware` ist erforderlich. Die vollständige Deinstallation wurde mit 0.4.0 und 0.4.1 auf dem Test-Pi erfolgreich bestätigt; auch die automatische Neuinstallation von 0.4.1 war erfolgreich. Die verkürzte Wartezeit von 0.4.2 muss noch auf dem Pi getestet werden. Zusätzlich muss pironman5-cleanup.path aktiv sein.

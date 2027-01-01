@@ -60,9 +60,9 @@ class Tests(unittest.TestCase):
         p,ready=step(p,'removed',500);self.assertFalse(ready)
         p,ready=step(p,'present',501);self.assertTrue(p['armed'])
         p,ready=step(p,'removed',510);self.assertFalse(ready)
-        p,ready=step(p,'removed',515);self.assertFalse(ready)
-        p,ready=step(p,'removed',520);self.assertTrue(ready)
-        p,ready=step(p,'removed',521,'b');self.assertFalse(ready)
+        p,ready=step(p,'removed',511);self.assertFalse(ready)
+        p,ready=step(p,'removed',512);self.assertTrue(ready)
+        p,ready=step(p,'removed',513,'b');self.assertFalse(ready)
         p,ready=step(p,'unknown',700,'b');self.assertFalse(ready)
         self.assertEqual(p['count'],0)
         p['failed']=True;p,ready=step(p,'removed',900,'b')
@@ -76,7 +76,7 @@ class Tests(unittest.TestCase):
             state,ready=w.confirm(original,'test','a',self.root)
         self.assertTrue(ready)
         self.assertEqual(obs.call_count,4)
-        self.assertEqual(clock[0],115)
+        self.assertEqual(clock[0],103)
         self.assertEqual(state['count'],3)
 
     def test_reinstall_interrupts_fast_confirmation(self):
@@ -90,7 +90,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(obs.call_count,2)
 
     def test_plan(self):
-        for out,valid in [('Purg '+w.PACKAGE+' [0.4.1]',True),('Purg '+w.PACKAGE+' [0.4.1]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
+        for out,valid in [('Purg '+w.PACKAGE+' [0.4.2]',True),('Purg '+w.PACKAGE+' [0.4.2]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
             self.assertEqual(w.safe_plan(SimpleNamespace(returncode=0,stdout=out)),valid)
     def test_boot(self):
         orig=b'other=true\n';after=b'dtparam=i2c_arm=on\n'

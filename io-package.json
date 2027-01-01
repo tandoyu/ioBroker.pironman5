@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -98,6 +98,10 @@
       "0.4.1": {
         "de": "Schnellere automatische Hardware-Deinstallation bei vollständiger Adapterlöschung",
         "en": "Faster automatic hardware removal after complete adapter deletion"
+      },
+      "0.4.2": {
+        "de": "Verkürzte Wartezeit bei bestätigter Adapterentfernung, alle Sicherheitsprüfungen bleiben aktiv",
+        "en": "Shorter confirmed removal delay, all safety checks retained"
       }
     },
     "noRepository": true,
