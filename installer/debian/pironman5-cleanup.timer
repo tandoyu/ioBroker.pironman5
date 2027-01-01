@@ -2,9 +2,9 @@
 Description=Check for complete ioBroker Pironman adapter removal
 
 [Timer]
-OnBootSec=45s
+OnBootSec=5s
 OnUnitInactiveSec=60s
-AccuracySec=5s
+AccuracySec=1s
 Unit=pironman5-cleanup.service
 
 [Install]

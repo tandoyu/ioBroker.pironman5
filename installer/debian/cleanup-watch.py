@@ -13,7 +13,9 @@ PACKAGE = 'pironman5-control-hardware'
 STATE = Path('/var/lib/pironman5-cleanup/observation.json')
 APT = ['/usr/bin/apt-get', '--no-auto-remove', 'purge', PACKAGE]
 ENV = dict(os.environ, LC_ALL='C', DEBIAN_FRONTEND='noninteractive')
-WAIT_SECONDS = 120
+WAIT_SECONDS = 10
+RECHECK_SECONDS = 5
+MAX_CONFIRM_SECONDS = 45
 MIN_CHECKS = 3
 
 def run(args, timeout=30):
@@ -103,6 +105,28 @@ def save(state):
     tmp.write_text(json.dumps(state)+'\n')
     os.replace(tmp, STATE)
 
+def confirm(previous, host, boot, root=ROOT):
+    # The path unit wakes us as soon as npm removes the package directory.
+    # A fallback timer also checks once a minute. Only pending deletion uses
+    # the fast polling loop; no continuous CLI calls during normal operation.
+    deadline = time.monotonic() + MAX_CONFIRM_SECONDS
+    while True:
+        status = observe(host, root)
+        state, ready = advance(previous,status,host,boot,time.time())
+        save(state)
+        if ready:
+            return state, True
+        if status == 'present':
+            if not previous.get('armed'):
+                print('Pironman cleanup armed: installed adapter observed.',flush=True)
+            return state, False
+        if not state['armed'] or state['failed'] or os.path.lexists(root / 'node_modules' / NAME):
+            return state, False
+        if time.monotonic() >= deadline:
+            return state, False
+        previous = state
+        time.sleep(RECHECK_SECONDS)
+
 def main():
     if os.getuid() == 0:
         sys.exit('Cleanup watcher must not run as root.')
@@ -118,12 +142,8 @@ def main():
     if type(previous) is not dict:
         previous = {}
     boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-    status = observe(host)
-    state, ready = advance(previous,status,host,boot,time.time())
-    save(state)
+    state, ready = confirm(previous,host,boot)
     if not ready:
-        if status == 'present' and not previous.get('armed'):
-            print('Pironman cleanup armed: installed adapter observed.',flush=True)
         return
     print('Pironman adapter deletion confirmed; checking package removal.',flush=True)
     # Disarm before privileged operation so failures cannot repeatedly attempt purging.

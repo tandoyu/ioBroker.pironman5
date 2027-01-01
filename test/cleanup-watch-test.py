@@ -2,6 +2,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 def load(name):
@@ -59,16 +60,37 @@ class Tests(unittest.TestCase):
         p,ready=step(p,'removed',500);self.assertFalse(ready)
         p,ready=step(p,'present',501);self.assertTrue(p['armed'])
         p,ready=step(p,'removed',510);self.assertFalse(ready)
-        p,ready=step(p,'removed',570);self.assertFalse(ready)
-        p,ready=step(p,'removed',630);self.assertTrue(ready)
-        p,ready=step(p,'removed',631,'b');self.assertFalse(ready)
+        p,ready=step(p,'removed',515);self.assertFalse(ready)
+        p,ready=step(p,'removed',520);self.assertTrue(ready)
+        p,ready=step(p,'removed',521,'b');self.assertFalse(ready)
         p,ready=step(p,'unknown',700,'b');self.assertFalse(ready)
         self.assertEqual(p['count'],0)
         p['failed']=True;p,ready=step(p,'removed',900,'b')
         self.assertFalse(ready);self.assertEqual(p['count'],0)
         p,ready=step(p,'present',901,'b');self.assertFalse(p['failed'])
+    def test_fast_confirmation_loop(self):
+        clock=[100]
+        def sleep(delay): clock[0]+=delay
+        original={'host':'test','boot':'a','armed':True,'failed':False,'count':0,'since':None}
+        with patch.object(w,'observe',side_effect=['unknown','removed','removed','removed']) as obs, patch.object(w,'save'), patch.object(w.time,'time',side_effect=lambda:clock[0]), patch.object(w.time,'monotonic',side_effect=lambda:clock[0]), patch.object(w.time,'sleep',side_effect=sleep):
+            state,ready=w.confirm(original,'test','a',self.root)
+        self.assertTrue(ready)
+        self.assertEqual(obs.call_count,4)
+        self.assertEqual(clock[0],115)
+        self.assertEqual(state['count'],3)
+
+    def test_reinstall_interrupts_fast_confirmation(self):
+        clock=[100]
+        def sleep(delay): clock[0]+=delay
+        original={'host':'test','boot':'a','armed':True,'failed':False,'count':0,'since':None}
+        with patch.object(w,'observe',side_effect=['removed','present']) as obs, patch.object(w,'save'), patch.object(w.time,'time',side_effect=lambda:clock[0]), patch.object(w.time,'monotonic',side_effect=lambda:clock[0]), patch.object(w.time,'sleep',side_effect=sleep):
+            state,ready=w.confirm(original,'test','a',self.root)
+        self.assertFalse(ready)
+        self.assertEqual(state['count'],0)
+        self.assertEqual(obs.call_count,2)
+
     def test_plan(self):
-        for out,valid in [('Purg '+w.PACKAGE+' [0.4.0]',True),('Purg '+w.PACKAGE+' [0.4.0]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
+        for out,valid in [('Purg '+w.PACKAGE+' [0.4.1]',True),('Purg '+w.PACKAGE+' [0.4.1]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
             self.assertEqual(w.safe_plan(SimpleNamespace(returncode=0,stdout=out)),valid)
     def test_boot(self):
         orig=b'other=true\n';after=b'dtparam=i2c_arm=on\n'

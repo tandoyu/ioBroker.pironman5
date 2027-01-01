@@ -117,7 +117,7 @@ test('admin UI loads current color and retains explicit hardware action without 
  assert.equal(items.installHardware,undefined);
  assert.equal(items.hardwareStatus.oid,'info.setupStatus');
  assert.equal(items.hardwareStatus.readOnly,true);
- assert.equal(require('../package.json').pironmanHardwareVersion,'0.4.0');
+ assert.equal(require('../package.json').pironmanHardwareVersion,'0.4.1');
 });
 
 test('picker URL uses only its own instance, not user input',()=>{

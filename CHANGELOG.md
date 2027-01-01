@@ -1,3 +1,9 @@
+# 0.4.1 – faster hardware removal
+
+- Watch npm package directory changes via systemd path unit; retain a 60-second fallback timer.
+- Confirm removal three times, at least ten seconds apart in total, with five-second rechecks while deletion is pending. Other safeguards unchanged.
+- 0.4.0 automatic hardware removal verified on the test Pi. New timing still requires device test.
+
 # 0.4.0 – automatic hardware removal
 
 - Host-local deletion watcher verifies complete adapter removal; never removes hardware for instance deletion or updates.

@@ -1,0 +1,9 @@
+[Unit]
+Description=Detect changes to ioBroker adapter package directory
+
+[Path]
+PathChanged=/opt/iobroker/node_modules
+Unit=pironman5-cleanup.service
+
+[Install]
+WantedBy=multi-user.target
