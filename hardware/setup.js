@@ -19,7 +19,7 @@ function packageState(){
 }
 function modeFor(marker,pkg){
  if(!pkg&&!marker)return 'fresh';
- if(!pkg||!['0.3.2','0.3.3','0.3.4',targetVersion].includes(pkg.version))return 'blocked';
+ if(!pkg||!['0.3.2','0.3.3','0.3.4','0.3.5',targetVersion].includes(pkg.version))return 'blocked';
  if(['ready-reboot','ready-live','ready-start-error'].includes(marker)&&pkg.status==='install ok installed')return pkg.version===targetVersion?'current':'update';
  if(marker==='failed'&&['install ok half-configured','install ok unpacked','install ok half-installed','install reinstreq half-installed'].includes(pkg.status))return 'repair';
  return 'blocked';
@@ -33,7 +33,7 @@ function validatePlan(plan,mode='fresh'){
   const name=m[1].split(':')[0];inst.add(name);
   if(/^(?:influxdb.*|pm-dashboard|iobroker.*|nodejs)$/.test(name))throw Error('APT-Plan enthält unerwartete Änderungen.');
   if(name===packageName&&m[3]!==targetVersion)throw Error('Falsche Hardware-Zielversion im APT-Plan.');
-  if(m[2]&&(name!==packageName||!['repair','update'].includes(mode)||!['0.3.2','0.3.3','0.3.4',targetVersion].includes(m[2])))throw Error('APT benötigt ein Upgrade vorhandener Pakete. Keine automatische Änderung.');
+  if(m[2]&&(name!==packageName||!['repair','update'].includes(mode)||!['0.3.2','0.3.3','0.3.4','0.3.5',targetVersion].includes(m[2])))throw Error('APT benötigt ein Upgrade vorhandener Pakete. Keine automatische Änderung.');
  }
  for(const line of plan.split(/\r?\n/)){
   const m=line.match(/^Conf (\S+) /);

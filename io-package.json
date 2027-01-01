@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.9",
+    "version": "0.4.0",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -90,6 +90,10 @@
       "0.3.9": {
         "de": "Automatische Hardware-Erstinstallation, Updates und gezielte Dienstprüfung; Hardwarestatus in den Einstellungen",
         "en": "Automatic initial hardware setup, updates and targeted service checks; live hardware status in settings"
+      },
+      "0.4.0": {
+        "de": "Automatische Entfernung der eigenen Hardwareinstallation bei vollständiger Adapterlöschung",
+        "en": "Automatic removal of managed hardware when adapter is completely deleted"
       }
     },
     "noRepository": true,

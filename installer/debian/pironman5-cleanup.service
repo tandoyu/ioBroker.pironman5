@@ -1,0 +1,14 @@
+[Unit]
+Description=Confirm ioBroker Pironman adapter deletion and remove its hardware package
+After=network.target
+
+[Service]
+Type=oneshot
+User=iobroker
+Group=iobroker
+WorkingDirectory=/opt/iobroker
+StateDirectory=pironman5-cleanup
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /usr/share/pironman5-control-hardware/installer/debian/cleanup-watch.py
+TimeoutStartSec=10min

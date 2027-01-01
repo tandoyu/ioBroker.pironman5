@@ -1,3 +1,9 @@
+# 0.4.0 – automatic hardware removal
+
+- Host-local deletion watcher verifies complete adapter removal; never removes hardware for instance deletion or updates.
+- Managed hardware purge backs up settings, preserves shared packages and deletes only known local installation files. No forced reboot.
+- Hardware package 0.4.0; real-device removal test pending.
+
 # 0.3.9 – automatic hardware setup and health checks
 
 - On enabled instance startup, automatically classify fresh, known update, early repair, current and blocked hardware states. Preserve existing preflight and APT safeguards.

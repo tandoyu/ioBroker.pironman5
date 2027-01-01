@@ -1,4 +1,4 @@
-# Hardware-Ersteinrichtung (0.3.5, experimentell)
+# Hardware-Ersteinrichtung (0.4.0, experimentell)
 
 Nur auf gesicherter Test-SD: Raspberry Pi 5 mit Pironman 5 Standard,
 64-Bit Raspberry Pi OS Trixie und installiertem ioBroker. Andere Laufwerke dürfen vorhanden und unabhängig genutzt werden. Die Installationspfade müssen auf der Test-SD liegen. Das Systemoverlay
@@ -6,8 +6,8 @@ Nur auf gesicherter Test-SD: Raspberry Pi 5 mit Pironman 5 Standard,
 Das vorhandene Systemoverlay wird weder ersetzt noch kopiert.
 
 1. Adapter aus dem neuen öffentlichen GitHub-Repository installieren.
-2. Instanzeinstellungen öffnen, Sicherheitsbestätigung lesen und aktivieren.
-3. Hardware installieren anklicken; Status in pironman5.0.info.setupStatus.
+2. Die aktivierte Instanz prüft und installiert die Hardware automatisch.
+3. Status in pironman5.0.info.setupStatus prüfen.
 4. Dienste starten automatisch bei verfügbaren I2C/SPI-Geräten. Nur bei fehlenden Schnittstellen kontrolliert neu starten; bei Dienststartfehler erst das Log prüfen.
 5. API-Verbindung, OLED, RGB, Lüfter und Dashboard prüfen.
 
@@ -24,9 +24,9 @@ beobachtete unvollständige Installation vor Erstellung der Konfiguration
 reparieren. Voraussetzung: bekannte Hardware-Paketversion, fehlgeschlagener
 Status, unveränderte Python-Versionen und Patches sowie keine vorhandenen
 Dienste oder Boot-Änderungen. Andere Teilinstallationen werden verweigert.
-Ein vollständiger Stand 0.3.2–0.3.4 kann Programmdateien aktualisieren, ohne
+Ein vollständiger Stand 0.3.2–0.3.5 kann Programmdateien aktualisieren, ohne
 Konfiguration oder Laufzeitdaten zu überschreiben. Gleiche Version: keine
-Änderungen. Adapter-Update über GitHub, Hardware-Update nach Bestätigung.
+Änderungen. Adapter-Update über GitHub, Hardware-Update automatisch nach Vorprüfung.
 Log: /var/log/pironman5-hardware-install.log.
 Sicherungen und Paketliste: /var/backups/pironman5-komplett.*.
 Kein automatisches Rollback, keine unbekannte Hardwareinstallation überschreiben. Rückkehr durch Wiederherstellung des gesicherten SD-Images.
@@ -35,3 +35,5 @@ Die manuelle RuntimeDirectory-Korrektur und OLED-Seitenauswahl liefen auf dem Te
 Paket aus diesem Quellbaum ohne Root erstellen:
 `bash installer/debian/build.sh`.
 Lizenzen: siehe LICENSE, NOTICE.md und vendor/README.md.
+
+Ab 0.4.0 überwacht der Dienst pironman5-cleanup.timer die vollständige Adapterentfernung. Details, Sicherheitsgrenzen und Testablauf stehen im Haupt-README.

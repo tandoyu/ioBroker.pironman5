@@ -1,6 +1,6 @@
 # ioBroker.pironman5
 
-Experimental open-source test · Version 0.3.9
+Experimental open-source test · Version 0.4.0
 
 Unofficial ioBroker adapter for the SunFounder Pironman 5 enclosure.
 Communicates with a separate local control service via HTTP on
@@ -28,7 +28,7 @@ sources; see installer/README.md.
 - Local Pironman5 Control API; separate experimental installer in installer/
 
 ## Installation / Entwicklung
-Version 0.3.9 ist eine experimentelle Open-Source-Testfassung. Die aktivierte Instanz
+Version 0.4.0 ist eine experimentelle Open-Source-Testfassung. Die aktivierte Instanz
 prüft beim Start automatisch den Hardwarezustand. Auf einer gesicherten Test-SD
 (Raspberry Pi 5 mit Pironman 5 Standard, Trixie ARM64 und frischer ioBroker-Basis)
 wird die Erstinstallation bei bestandener Vorprüfung automatisch gestartet.
@@ -71,7 +71,7 @@ It does not operate real hardware. The Debian package contains the dashboard; np
 
 `rgb.color_preset` selects named standard colors; `custom` indicates a custom color (use the color picker in instance settings to set it). `rgb.color` remains writable as #RRGGBB. Both synchronize from the same API. Choosing a color does not change brightness, enable or effect. The RGB color picker is an explicit Apply action, not persistent adapter configuration.
 
-Adapter 0.3.9 includes the unchanged hardware package 0.3.5; if hardware 0.3.5 is already installed and healthy, no privileged action is required.
+Adapter 0.4.0 includes hardware package 0.4.0; known 0.3.5 installations update automatically.
 Commands from ioBroker must be written with `ack=false`. The bridge
 polls every five seconds and reads back settings before acknowledging.
 `info.connection` indicates the local API connection, not proof of
@@ -105,10 +105,10 @@ The installer compares Python dependency diagnostics before and after installati
 The package does not automatically reboot or provide complete rollback.
 0.3.4 supports repair of the observed 0.3.2/0.3.3 failure before config,
 services or boot changes, using the existing verified Python environment.
-A completed 0.3.2–0.3.4 installation can update the managed program files
+A completed 0.3.2–0.3.5 installation can update the managed program files
 without resetting configuration, schedules, runtime states or boot settings.
 Changed services are restarted individually; identical installed versions are a no-op. Unknown or partially changed layouts
-are refused. From adapter 0.3.9, hardware installation/update is handled automatically on enabled instance startup after preflight. The embedded 0.3.5 installer README describes the historical manual workflow; this adapter README supersedes it.
+are refused. From adapter 0.3.9, hardware installation/update is handled automatically on enabled instance startup after preflight. 
 On failure check `/var/log/pironman5-hardware-install.log` and do not retry
 blindly. The backed-up SD image remains the rollback option.
 On the Pi 5, GitHub installation, repair to 0.3.4, OLED page control and a manual live service start with a runtime directory were verified. The automated 0.3.9 first installation and service recovery still require real hardware validation.
@@ -117,4 +117,10 @@ The OS-provided DTBO is required (never copied or replaced). Only the clean publ
 Kein globaler NVMe-Test mehr: Andere Datenträger dürfen eingebaut und anderweitig genutzt werden. Die Vorprüfung verlangt weiterhin SD als Root- und Bootpartition sowie für die geprüften Installationspfade. Keine Partitionierung, Formatierung, Mount-Aktionen oder Änderung der EEPROM-Bootreihenfolge. NVMe als Systemlaufwerk ist in dieser Testfassung noch nicht freigegeben.
 
 ### RGB-Farbwähler
-Der aktuelle Farbcode wird separat angezeigt. Der freie Farbwähler folgt automatisch dem bestätigten Datenpunkt rgb.color, auch nach Änderungen der Standardfarbe oder von außen. Ein eigener Entwurf bleibt bei unveränderter Hardwarefarbe erhalten. „Farbe übernehmen“ schreibt den Entwurf zur Hardware. Der Farbwähler benötigt eine autorisierte Verbindung zum ioBroker-Admin; bei fehlender Verbindung werden keine Farben geschrieben. Hardwarepaket unverändert 0.3.5.
+Der aktuelle Farbcode wird separat angezeigt. Der freie Farbwähler folgt automatisch dem bestätigten Datenpunkt rgb.color, auch nach Änderungen der Standardfarbe oder von außen. Ein eigener Entwurf bleibt bei unveränderter Hardwarefarbe erhalten. „Farbe übernehmen“ schreibt den Entwurf zur Hardware. Der Farbwähler benötigt eine autorisierte Verbindung zum ioBroker-Admin; bei fehlender Verbindung werden keine Farben geschrieben. 
+
+## Automatische Deinstallation (0.4.0)
+
+Nur „Adapter löschen“ (vollständige Entfernung), nicht Instanz löschen, Stoppen oder Update. Ein lokaler systemd-Timer prüft als ioBroker-Benutzer, ob der zuvor installierte Adapter aus der lokalen Host-Datenbank, dem npm-Manifest und dem Paketverzeichnis verschwunden ist. Drei Prüfungen über mindestens 120 Sekunden sind erforderlich. Bei unklarer Datenbank, fehlender Berechtigung oder unbekanntem Layout wird nicht gelöscht. Es werden ausschließlich das eigene Debian-Paket, dessen Dienste, eigene Dateien und Benutzer sowie der exakt erkannte eigene Boot-Konfigurationsblock entfernt. Gemeinsame Linux-Pakete, ioBroker und Sicherungen bleiben erhalten. Aktuelle Einstellungen werden unter /var/backups/pironman5-removal.* gesichert. Kein automatischer Neustart; bereits beim Boot geladenes Overlay bleibt bis zum nächsten normalen Neustart aktiv.
+
+Vor dem ersten Löschtest Timer prüfen: `systemctl is-active pironman5-cleanup.timer`, Log: `sudo journalctl -u pironman5-cleanup.service -n 25 --no-pager` (muss eine erkannte Installation melden). Die vorhandene Berechtigung für `/usr/bin/apt-get -y --no-auto-remove purge pironman5-control-hardware` ist erforderlich. Dieser Ablauf ist für den Testaufbau vorgesehen und noch nicht an realer Hardware erprobt.
