@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -102,6 +102,10 @@
       "0.4.2": {
         "de": "Verkürzte Wartezeit bei bestätigter Adapterentfernung, alle Sicherheitsprüfungen bleiben aktiv",
         "en": "Shorter confirmed removal delay, all safety checks retained"
+      },
+      "0.4.3": {
+        "de": "Schnellere Deinstallation durch gebündelte Host-Objektabfragen mit abschließender exakter Prüfung",
+        "en": "Faster removal with grouped host object queries and final exact verification"
       }
     },
     "noRepository": true,

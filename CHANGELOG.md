@@ -1,3 +1,9 @@
+# 0.4.3 – faster host object checks
+
+- Group host object lookups into one ordered CLI listing where recognized; fall back to exact lookups on ambiguous output.
+- Preserve the original exact final verification in the package removal script and all APT, backup and confirmation safeguards.
+- Hardware timing of the new grouped lookup remains to be verified on the test Pi.
+
 # 0.4.2 – shorter removal confirmation delay
 
 - Reduce recheck interval from five seconds to one second and minimum elapsed confirmation time from ten to two seconds.

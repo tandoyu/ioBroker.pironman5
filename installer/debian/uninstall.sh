@@ -12,7 +12,7 @@ runuser -u iobroker -- /usr/bin/python3 -I -B "$DIR/installer/debian/cleanup-wat
 bash "$DIR/installer/debian/preflight.sh" update >/dev/null
 state=/var/lib/pironman5-hardware
 [[ "$(cat "$state/status")" =~ ^ready-(live|reboot|start-error)$ ]] || die 'Unknown installation state.'
-[[ "$(cat "$state/version")" = 0.4.2 ]] || die 'Unknown hardware version.'
+[[ "$(cat "$state/version")"  = 0.4.3 ]] || die 'Unknown hardware version.'
 same(){ [[ -f "$1" && ! -L "$1" ]] && cmp -s "$1" "$2" || die "Unexpected or modified file: $1"; }
 same /opt/pironman5-control/app.py "$DIR/dashboard/app.py"
 same /opt/pironman5-control/index.html "$DIR/dashboard/index.html"
@@ -49,7 +49,7 @@ for d in /var/lib/pironman5-control /var/lib/pironman5-fan-control; do
  [[ ! -d "$d" ]] || cp -a "$d" "$backup/"
 done
 echo "Settings backup: $backup"
-runuser -u iobroker -- /usr/bin/python3 -I -B "$DIR/installer/debian/cleanup-watch.py" --check-removed || die 'Adapter restored during preflight.'
+runuser -u iobroker -- /usr/bin/python3 -I -B "$DIR/installer/debian/cleanup-watch.py" --check-removed-exact || die 'Adapter restored during preflight.'
 printf 'uninstalling\n' > "$state/status"
 # Do not stop the running cleanup oneshot (it is the parent of APT); disable its timer and path trigger.
 systemctl disable --now pironman5-cleanup.timer pironman5-cleanup.path

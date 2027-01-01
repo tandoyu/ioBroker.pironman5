@@ -2,6 +2,7 @@
 """Fail-closed, host-local adapter deletion detector; runs as iobroker, never root."""
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -34,7 +35,46 @@ def object_result(result, oid):
     except (ValueError, TypeError):
         return 'unknown'
 
-def observe(host, root=ROOT, command=run):
+def listing_result(result, host_id):
+    """Recognize the complete ordered host listing, never infer absence from an error."""
+    if result.returncode != 0:
+        return 'unknown'
+    rows = {}
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r'[ \t]*(\S+):[ \t]+([a-zA-Z]+)[ \t]+-[ \t]*.*', line)
+        if not match:
+            return 'unknown'
+        oid, kind = match.groups()
+        if (oid != host_id and not oid.startswith(host_id + '.')) or oid in rows:
+            return 'unknown'
+        rows[oid] = kind
+    # The adapter target sorts between the adapter folder and alive object.
+    # Require both boundaries and the host itself, and reject unordered output.
+    if list(rows) != sorted(rows):
+        return 'unknown'
+    if any(rows.get(host_id + suffix) != kind for suffix, kind in
+           (('', 'host'), ('.adapter', 'folder'), ('.alive', 'state'))):
+        return 'unknown'
+    target = host_id + '.adapter.pironman5'
+    if target in rows:
+        return 'present' if rows[target] == 'adapter' else 'unknown'
+    if any(oid.startswith(target + '.') for oid in rows):
+        return 'unknown'
+    return 'missing'
+
+def exact_result(host_id, oid, command):
+    first = object_result(command(['/usr/bin/iobroker','object','get',host_id]),host_id)
+    if first != 'present':
+        return 'unknown'
+    current = object_result(command(['/usr/bin/iobroker','object','get',oid]),oid)
+    if current == 'missing':
+        if object_result(command(['/usr/bin/iobroker','object','get',host_id]),host_id) != 'present':
+            return 'unknown'
+    return current
+
+def observe(host, root=ROOT, command=run, exact=False):
     """Only absence confirmed by a healthy database AND npm manifest AND disk is deletion evidence."""
     host_id = 'system.host.' + host
     oid = host_id + '.adapter.pironman5'
@@ -48,19 +88,16 @@ def observe(host, root=ROOT, command=run):
         declared = any(NAME in section for section in sections)
         package = root / 'node_modules' / NAME
         exists = os.path.lexists(package)
-        first = object_result(command(['/usr/bin/iobroker','object','get',host_id]),host_id)
-        if first != 'present':
-            return 'unknown'
-        current = object_result(command(['/usr/bin/iobroker','object','get',oid]),oid)
+        # A single sorted host listing normally replaces three CLI processes.
+        # Unrecognized layout or output falls back to the original exact lookup.
+        current = 'unknown' if exact else listing_result(
+            command(['/usr/bin/iobroker','list','objects',host_id+'*']),host_id)
+        if current == 'unknown':
+            current = exact_result(host_id,oid,command)
         if current == 'present' and exists:
             meta = json.loads((package / 'package.json').read_text())
             return 'present' if meta.get('name') == NAME else 'unknown'
         if current != 'missing' or exists or declared:
-            return 'unknown'
-        # An explicit missing-object response between successful host lookups,
-        # not a database outage. A normal npm upgrade keeps the host object or
-        # the dependency entry, even when node_modules is temporarily absent.
-        if object_result(command(['/usr/bin/iobroker','object','get',host_id]),host_id) != 'present':
             return 'unknown'
         # Re-read disk/manifest after the CLI calls to catch a concurrent reinstall.
         fresh = json.loads((root / 'package.json').read_text())
@@ -131,8 +168,8 @@ def main():
     if os.getuid() == 0:
         sys.exit('Cleanup watcher must not run as root.')
     host = socket.gethostname()
-    if sys.argv[1:] == ['--check-removed']:
-        sys.exit(0 if observe(host) == 'removed' else 1)
+    if sys.argv[1:] in (['--check-removed'], ['--check-removed-exact']):
+        sys.exit(0 if observe(host, exact=sys.argv[1:] == ['--check-removed-exact']) == 'removed' else 1)
     if sys.argv[1:]:
         sys.exit(2)
     try:

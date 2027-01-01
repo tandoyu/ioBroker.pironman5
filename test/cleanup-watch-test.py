@@ -23,13 +23,25 @@ class Tests(unittest.TestCase):
         self.oid=self.host_id+'.adapter.pironman5'
         self.present=False
         self.healthy=True
+        self.calls=[]
+        self.list_override=None
         self.manifest({})
     def manifest(self, dep):
         (self.root/'package.json').write_text(json.dumps({'dependencies':dep}))
     def command(self,args):
+        self.calls.append(args)
         oid=args[-1]
         if not self.healthy:
             return SimpleNamespace(returncode=1,stdout='Database unavailable')
+        if args[1:3]==['list','objects']:
+            if self.list_override is not None:
+                return SimpleNamespace(returncode=0,stdout=self.list_override)
+            rows=[f' {self.host_id}: host - test',f' {self.host_id}.adapter: folder - Installed adapters',
+                  f'{self.host_id}.adapter.admin: adapter - admin']
+            if self.present:
+                rows.append(f'{self.oid}: adapter - pironman5')
+            rows.extend([f' {self.host_id}.alive: state - alive',f'{self.host_id}.cpu: state - CPU'])
+            return SimpleNamespace(returncode=0,stdout='\n'.join(rows))
         if oid==self.host_id or self.present:
             return SimpleNamespace(returncode=0,stdout=json.dumps({'_id':oid,'type':'host' if oid==self.host_id else 'adapter'}))
         return SimpleNamespace(returncode=1,stdout=f'The object {oid} was not found!')
@@ -37,6 +49,7 @@ class Tests(unittest.TestCase):
         return w.observe('test',self.root,self.command)
     def test_removed(self):
         self.assertEqual(self.obs(),'removed')
+        self.assertEqual(len(self.calls),1)
     def test_present(self):
         self.present=True;self.pkg.mkdir()
         (self.pkg/'package.json').write_text(json.dumps({'name':w.NAME}))
@@ -53,6 +66,33 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.obs(),'unknown')
     def test_invalid_missing(self):
         self.assertEqual(w.object_result(SimpleNamespace(returncode=1,stdout='not found'),self.oid),'unknown')
+    def test_grouped_present_and_exact_fallback(self):
+        self.present=True;self.pkg.mkdir()
+        (self.pkg/'package.json').write_text(json.dumps({'name':w.NAME}))
+        self.assertEqual(self.obs(),'present')
+        self.assertEqual(len(self.calls),1)
+        self.calls.clear()
+        self.list_override=f'{self.host_id}: host - test'
+        self.assertEqual(self.obs(),'present')
+        self.assertEqual(len(self.calls),3)
+    def test_bad_list_never_infers_missing(self):
+        h=self.host_id
+        valid=[f'{h}: host - test', f'{h}.adapter: folder - adapters', f'{h}.alive: state - alive']
+        for rows in [valid[:-1],valid[::-1],valid+[valid[-1]],valid+['Database unavailable'],valid+[f'{self.oid}: adapter - pironman5'],[valid[0],valid[1],f'{self.oid}: state - wrong type',valid[2]]]:
+            self.assertEqual(w.listing_result(SimpleNamespace(returncode=0,stdout='\n'.join(rows)),h),'unknown')
+        self.assertEqual(w.listing_result(SimpleNamespace(returncode=1,stdout='\n'.join(valid)),h),'unknown')
+        self.list_override='\n'.join(valid[:-1])
+        self.assertEqual(self.obs(),'removed')
+        self.assertEqual(len(self.calls),4) # fallback exact host / adapter / host
+    def test_exact_final_guard(self):
+        self.assertEqual(w.observe('test',self.root,self.command,exact=True),'removed')
+        self.assertEqual(len(self.calls),3)
+        self.assertTrue(all(c[1:3]==['object','get'] for c in self.calls))
+    def test_batch_absence_does_not_override_manifest_or_disk(self):
+        self.manifest({w.NAME:'1'})
+        self.assertEqual(self.obs(),'unknown')
+        self.manifest({});self.pkg.mkdir()
+        self.assertEqual(self.obs(),'unknown')
     def test_confirmation(self):
         def step(p,s,t,boot='a'):
             return w.advance(p,s,'test',boot,t)
@@ -90,7 +130,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(obs.call_count,2)
 
     def test_plan(self):
-        for out,valid in [('Purg '+w.PACKAGE+' [0.4.2]',True),('Purg '+w.PACKAGE+' [0.4.2]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
+        for out,valid in [('Purg '+w.PACKAGE+' [0.4.3]',True),('Purg '+w.PACKAGE+' [0.4.3]\nRemv unrelated [3]',False),('Conf unrelated (3)',False),('',False)]:
             self.assertEqual(w.safe_plan(SimpleNamespace(returncode=0,stdout=out)),valid)
     def test_boot(self):
         orig=b'other=true\n';after=b'dtparam=i2c_arm=on\n'
