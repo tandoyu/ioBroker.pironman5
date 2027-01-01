@@ -1,6 +1,6 @@
 {
   "name": "iobroker.pironman5",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Lokale Pironman 5 Gehäusesteuerung für ioBroker",
   "main": "main.js",
   "author": "Pironman5 Control project",

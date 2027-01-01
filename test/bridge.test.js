@@ -107,13 +107,22 @@ test('current picker color comes from API, not previous state or default, and do
 });
 test('admin UI loads current color and retains explicit hardware action without checkbox',()=>{
  const items=require('../admin/jsonConfig.json').items;
- assert.equal(items.rgbChoice.default,undefined);
- assert.equal(items.rgbChoice.defaultSendTo,'rgbGetColor');
- assert.equal(items.rgbChoice.doNotSave,true);
+ assert.equal(items.rgbChoice,undefined);
+ assert.equal(items.rgbApply,undefined);
+ assert.equal(items.rgbPicker.type,'iframeSendTo');
+ assert.equal(items.rgbPicker.command,'rgbPickerUrl');
  assert.equal(items.rgbActive.readOnly,true);
  assert.equal(items.rgbActive.control,'input');
  assert.equal(items.setupApproved,undefined);
  assert.deepEqual(items.installHardware.data,{confirmed:true});
  assert.equal(items.installHardware.disabled,'!_alive');
  assert.equal(require('../package.json').pironmanHardwareVersion,'0.3.5');
+});
+
+test('picker URL uses only its own instance, not user input',()=>{
+ const a=adapter(),b=new Bridge(a,async()=>initial());
+ b.pickerUrlMessage({from:'system.adapter.admin.0',command:'rgbPickerUrl',message:{instance:'evil'},callback:{id:5}});
+ assert.equal(a.replies.at(-1),'./adapter/pironman5/rgb-picker.html?instance=pironman5.0&v=0.3.8');
+ b.pickerUrlMessage({from:'system.adapter.javascript.0',command:'rgbPickerUrl',callback:{id:6}});
+ assert.equal(a.replies.length,1);
 });

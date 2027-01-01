@@ -171,6 +171,11 @@ class Bridge {
       }
     });
   }
+  pickerUrlMessage(obj){
+    if(!obj?.callback||!(/^(?:system\.adapter\.)?admin\.\d+$/.test(obj.from||'')))return;
+    if(!/^pironman5\.\d+$/.test(this.a.namespace))return;
+    this.a.sendTo(obj.from,obj.command,'./adapter/pironman5/rgb-picker.html?instance='+encodeURIComponent(this.a.namespace)+'&v=0.3.8',obj.callback);
+  }
   getColorMessage(obj){
     if(!obj?.callback||!(/^(?:system\.adapter\.)?admin\.\d+$/.test(obj.from||'')))return;
     const reply=payload=>this.a.sendTo(obj.from,obj.command,payload,obj.callback);
@@ -215,7 +220,7 @@ function startAdapter(options={}){
   let bridge,setup;
   const adapter=new utils.Adapter({...options,name:'pironman5',
     ready:()=>{bridge=new Bridge(adapter,request);bridge.start().then(()=>{setup=new (require('./hardware/setup').HardwareSetup)(adapter);return setup.start();}).catch(e=>adapter.log.error('Start fehlgeschlagen: '+e.message));},
-    message:obj=>obj?.command==='rgbSetColor'?bridge?.colorMessage(obj):obj?.command==='rgbGetColor'?bridge?.getColorMessage(obj):setup?.message(obj),
+    message:obj=>obj?.command==='rgbPickerUrl'?bridge?.pickerUrlMessage(obj):obj?.command==='rgbSetColor'?bridge?.colorMessage(obj):obj?.command==='rgbGetColor'?bridge?.getColorMessage(obj):setup?.message(obj),
     stateChange:(id,state)=>bridge?.change(id,state),
     unload:callback=>{bridge?.stop();setup?.stop();callback();}
   });

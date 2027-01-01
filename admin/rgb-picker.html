@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGB-Farbwähler</title>
+<style>
+:root{color-scheme:light dark;font:14px Roboto,Arial,sans-serif}
+body{margin:0;padding:6px 0;color:CanvasText;background:transparent}
+label{display:block;font-size:12px;opacity:.85;margin-bottom:4px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#hex{flex:1;min-width:100px;border:0;border-bottom:1px solid #888;padding:8px 0;font:inherit;color:inherit;background:transparent}
+#swatch{flex:none;width:44px;height:34px;padding:3px;border:1px solid #888;border-radius:4px;background:transparent;cursor:pointer}
+button{color:white;background:#3199bd;border:0;border-radius:4px;padding:10px 24px;font:inherit;font-weight:500;cursor:pointer}
+button:disabled{opacity:.52;cursor:default}
+#status{font-size:12px;margin:6px 0 0;min-height:16px}
+</style>
+<script defer src="../lib/js/socket.io.js"></script>
+<script defer src="rgb-picker.js?v=0.3.8"></script>
+</head>
+<body>
+<label for="hex" id="label">Freie Farbauswahl</label>
+<div class="row"><input id="hex" type="text" maxlength="7" placeholder="#RRGGBB" autocomplete="off" spellcheck="false" disabled><input id="swatch" aria-label="Farbe auswählen" type="color" disabled><button id="apply" type="button" disabled>FARBE ÜBERNEHMEN</button></div>
+<p id="status" role="status" aria-live="polite">Aktuelle Farbe wird geladen …</p>
+</body></html>

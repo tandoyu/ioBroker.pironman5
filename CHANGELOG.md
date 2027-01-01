@@ -1,3 +1,9 @@
+# 0.3.8 – automatic RGB picker synchronization
+
+- Load confirmed RGB color on opening and update the picker automatically when the confirmed hardware color changes. Remove the manual reload action.
+- Preserve an edited draft while the hardware color is unchanged; explicit Apply remains required.
+- Hardware package remains 0.3.5.
+
 # 0.3.7 – RGB readback and simpler setup
 
 - Show current RGB state in a read-only input and request the actual API color on opening the picker. Add a reload action for the draft.

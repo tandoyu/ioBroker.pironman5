@@ -76,43 +76,13 @@
       "sm": 6,
       "readOnly": true
     },
-    "rgbChoice": {
-      "type": "color",
-      "label": {
-        "de": "Freie Farbauswahl (Entwurf)",
-        "en": "Custom color (draft)"
-      },
-      "doNotSave": true,
-      "noClearButton": true,
-      "sm": 6,
-      "defaultSendTo": "rgbGetColor",
-      "allowSaveWithError": true,
-      "button": "Aktuelle Farbe laden",
-      "disabled": "!_alive",
-      "help": {
-        "de": "Aktuelle Farbe laden übernimmt den Farbcode aus der Hardware; Farbe übernehmen sendet die gewählte Farbe.",
-        "en": "Load current color reads the hardware color; Apply color sends the draft."
-      }
-    },
-    "rgbApply": {
-      "type": "sendTo",
-      "command": "rgbSetColor",
-      "label": {
-        "de": "Farbe übernehmen",
-        "en": "Apply color"
-      },
-      "jsonData": "{\"color\":\"${data.rgbChoice}\"}",
-      "disabled": "!_alive || !/^#[0-9a-f]{6}$/i.test(data.rgbChoice || '')",
-      "showProcess": true,
-      "timeout": 30000,
-      "sm": 6,
-      "result": {
-        "applied": {
-          "de": "Farbe übernommen.",
-          "en": "Color applied."
-        }
-      },
-      "variant": "contained"
+    "rgbPicker": {
+      "type": "iframeSendTo",
+      "command": "rgbPickerUrl",
+      "sm": 12,
+      "height": 120,
+      "loading": "eager",
+      "sandbox": "allow-same-origin allow-scripts"
     }
   }
 }

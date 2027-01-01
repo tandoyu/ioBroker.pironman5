@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.7",
+    "version": "0.3.8",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -82,6 +82,10 @@
       "0.3.7": {
         "de": "Aktueller RGB-Farbcode, Farbwähler aus Hardware laden, keine zusätzliche Installationsabfrage",
         "en": "Current RGB color code, load picker from hardware, remove extra setup checkbox"
+      },
+      "0.3.8": {
+        "de": "RGB-Farbwähler automatisch mit bestätigter Farbe synchronisieren",
+        "en": "Synchronize RGB color picker automatically with confirmed color"
       }
     },
     "noRepository": true,
