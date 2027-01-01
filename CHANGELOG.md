@@ -1,3 +1,9 @@
+# 0.3.9 – automatic hardware setup and health checks
+
+- On enabled instance startup, automatically classify fresh, known update, early repair, current and blocked hardware states. Preserve existing preflight and APT safeguards.
+- Monitor managed services and local API, attempt targeted recovery only on a known managed layout and with existing sudo permissions. No automatic reboot or repeated package installation.
+- Replace installation button with read-only live hardware status. Hardware package remains 0.3.5; RGB picker unchanged.
+
 # 0.3.8 – automatic RGB picker synchronization
 
 - Load confirmed RGB color on opening and update the picker automatically when the confirmed hardware color changes. Remove the manual reload action.

@@ -11,7 +11,6 @@ const packageFile=path.join(__dirname,packageName+'_'+targetVersion+'_arm64.deb'
 const stateDir='/var/lib/pironman5-hardware';
 const read=p=>{try{return fs.readFileSync(p,'utf8').trim();}catch{return '';}};
 const isAdmin=from=>typeof from==='string' && /^(?:system\.adapter\.)?admin\.\d+$/.test(from);
-const approved=obj=>isAdmin(obj?.from) && obj?.message?.confirmed===true;
 function packageState(){
  try {
   const [status,version]=execFileSync('/usr/bin/dpkg-query',['-W','-f=${Status}\t${Version}',packageName],{encoding:'utf8',timeout:3000,stdio:['ignore','pipe','ignore']}).trim().split('\t');
@@ -46,72 +45,189 @@ function checkHash(){
  const actual=crypto.createHash('sha256').update(fs.readFileSync(packageFile)).digest('hex');
  if (!/^[0-9a-f]{64}$/.test(expected)||actual!==expected)throw Error('Debian-Paket: Prüfsumme falsch.');
 }
+const units=['pironman5-fan-control.socket','pironman5.service','pironman5-fan-control.service','pironman5-control.service'];
+const opts={timeout:30000,maxBuffer:1024*1024,env:{...process.env,LC_ALL:'C',DEBIAN_FRONTEND:'noninteractive'}};
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function interfacesReady(){
+ return ['/dev/i2c-1','/dev/spidev0.0'].every(p=>{try{return fs.statSync(p).isCharacterDevice();}catch{return false;}});
+}
+async function serviceStates(){
+ return Object.fromEntries(await Promise.all(units.map(async unit=>{
+  const {stdout}=await exec('/usr/bin/systemctl',['show','--property=LoadState','--property=ActiveState',unit],{...opts,timeout:5000});
+  const fields=Object.fromEntries(stdout.trim().split(/\r?\n/).map(line=>line.split('=')));
+  if(fields.LoadState!=='loaded')throw Error('Unbekannter oder fehlender Dienst: '+unit);
+  if(!['active','inactive','failed','activating','deactivating','reloading'].includes(fields.ActiveState))throw Error('Unbekannter Dienstzustand: '+unit);
+  return [unit,fields.ActiveState];
+ })));
+}
+async function apiReady(){
+ try{
+  const res=await fetch('http://127.0.0.1:8095/api/status',{signal:AbortSignal.timeout(2500),redirect:'error'});
+  if(!res.ok)return false;
+  const d=await res.json();
+  return !!(d?.config&&typeof d.config==='object'&&d?.sensors&&typeof d.sensors==='object');
+ }catch{return false;}
+}
+function recoveryPlan(states,api){
+ if(units.some(unit=>['activating','deactivating','reloading'].includes(states[unit])))return [];
+ if(units.some(unit=>!['active','inactive','failed'].includes(states[unit])))throw Error('Unbekannter Dienstzustand.');
+ const plan=units.filter(unit=>states[unit]!=='active').map(unit=>['start',unit]);
+ // Do not restart a working service just because another unit is down.
+ if(!plan.length&&!api)plan.push(['restart','pironman5-control.service']);
+ return plan;
+}
 class HardwareSetup {
- constructor(a){this.a=a;this.busy=false;this.last='';this.timer=null;}
- status(){
-  if(this.busy)return this.last||'Installation läuft …';
-  const marker=read(stateDir+'/status');
-  const pkg=packageState();
-  const mode=modeFor(marker,pkg);
-  if(this.last.startsWith('Abbruch:'))return this.last;
-  if(mode==='current'){
-   if(marker==='ready-start-error'&&read(stateDir+'/boot-id')===read('/proc/sys/kernel/random/boot_id'))return 'Hardware '+pkg.version+' installiert – Dienststart fehlgeschlagen. Installationsprotokoll prüfen.';
-   if(marker==='ready-reboot'&&read(stateDir+'/boot-id')===read('/proc/sys/kernel/random/boot_id'))return 'Hardware '+pkg.version+' installiert – Neustart erforderlich.';
-   return 'Hardware '+pkg.version+' aktuell. API-Verbindung unter info.connection prüfen.';
-  }
-  if(mode==='update')return 'Hardware '+pkg.version+' installiert; Update auf '+targetVersion+' verfügbar.';
-  if(mode==='repair')return 'Unvollständige Hardware '+pkg.version+' erkannt. Reparatur über Hardware-Schaltfläche möglich; Vorprüfung entscheidet.';
-  if(mode==='blocked')return 'Unbekannter Hardwarestatus. Keine automatische Änderung; Installationsprotokoll prüfen.';
-  return this.last||'Hardware noch nicht eingerichtet. Erstinstallation nur auf gesicherter Test-SD.';
+ constructor(a){
+  this.a=a;this.busy=false;this.checking=false;this.last='Hardware wird geprüft …';this.timer=null;
+  this.setupAttempted=false;this.recoveryAttempted=false;this.stopping=false;
  }
- async refresh(){await this.a.setStateChangedAsync('info.setupStatus',{val:this.status(),ack:true});}
+ status(){return this.last;}
+ async publish(value){
+  const changed=this.last!==value;this.last=value;
+  if(!this.stopping)await this.a.setStateChangedAsync('info.setupStatus',{val:value,ack:true});
+  if(changed&&!this.stopping)this.a.log.info('Hardware: '+value);
+ }
+ snapshot(){
+  return {marker:read(stateDir+'/status'),pkg:packageState(),bootPending:read(stateDir+'/boot-id')!==''&&read(stateDir+'/boot-id')===read('/proc/sys/kernel/random/boot_id')};
+ }
  async start(){
   await this.a.setObjectNotExistsAsync('info.setupStatus',{type:'state',common:{name:'Hardwareinstallation',type:'string',role:'text',read:true,write:false},native:{}});
-  await this.refresh();
-  this.timer=setInterval(()=>this.refresh().catch(()=>{}),5000);
+  if(this.stopping)return;
+  await this.publish('Hardware wird geprüft …');
+  // No privileged work during npm install: only on enabled adapter startup.
+  this.timer=setInterval(()=>this.evaluate().catch(e=>this.a.log.error(String(e.message||e))),15000);
+  await this.evaluate();
  }
- stop(){clearInterval(this.timer);}
- async install(){
-  if(this.busy)throw Error('Hardwareinstallation läuft bereits.');
-  const pkg=packageState();
-  const mode=modeFor(read(stateDir+'/status'),pkg);
-  if(mode==='current'){this.last='Hardware bereits aktuell.';await this.refresh();return;}
-  if(mode==='blocked')throw Error('Unbekannter Hardwarestatus. Keine automatische Änderung.');
-  this.busy=true;this.last='Vorprüfung läuft …';
+ stop(){this.stopping=true;clearInterval(this.timer);}
+ assertRunning(){if(this.stopping)throw Error('Adapter wird beendet.');}
+ run(command,args,options=opts){return exec(command,args,options);}
+ spawnInstall(args,options){return spawn('/usr/bin/sudo',args,options);}
+ verifyPackage(){checkHash();}
+ async preflight(expected){
+  const preflight=await this.run('/bin/bash',[path.join(__dirname,'../installer/debian/preflight.sh'),'auto'],opts);
+  if(preflight.stdout.trim()!==expected)throw Error('Hardwarestatus und Vorprüfung stimmen nicht überein.');
+ }
+ getInterfaces(){return interfacesReady();}
+ getServices(){return serviceStates();}
+ getApi(){return apiReady();}
+ pause(ms){return delay(ms);}
+ async recover(plan){
+  // Only existing managed, root-owned layout; no arbitrary commands or new sudo rules.
+  await this.preflight('update');
+  for(const [action,unit] of plan){
+   if(!units.includes(unit)||!['start','restart'].includes(action)||(action==='restart'&&unit!=='pironman5-control.service'))throw Error('Unzulässige Dienstaktion.');
+   await this.run('/usr/bin/sudo',['-n','-l','/usr/bin/systemctl',action,unit],opts);
+  }
+  for(const [action,unit] of plan){
+   this.assertRunning();
+   // A service might have recovered by itself meanwhile. Avoid restarting it needlessly.
+   const states=await this.getServices();
+   if(action==='start'&&states[unit]==='active')continue;
+   if(action==='restart'&&await this.getApi())continue;
+   await this.run('/usr/bin/sudo',['-n','/usr/bin/systemctl',action,unit],{...opts,timeout:60000});
+  }
+ }
+ async health(snapshot){
+  const version=snapshot.pkg.version;
+  const prefix='Hardware '+version+' ';
+  if(!this.getInterfaces()){
+   await this.publish(prefix+(snapshot.marker==='ready-reboot'&&snapshot.bootPending?'installiert – I2C/SPI fehlen, manueller Neustart erforderlich.':'installiert – I2C/SPI nicht verfügbar. Boot-Konfiguration prüfen.'));
+   return;
+  }
+  let states=await this.getServices(),api=await this.getApi();
+  const healthy=()=>units.every(unit=>states[unit]==='active')&&api;
+  if(healthy()){
+   this.recoveryAttempted=false;
+   await this.publish(prefix+'aktuell – alle Dienste aktiv, lokale API verbunden.');
+   return;
+  }
+  if(units.some(unit=>['activating','deactivating','reloading'].includes(states[unit]))){
+   await this.publish(prefix+'aktuell – Dienste wechseln ihren Zustand …');return;
+  }
+  if(this.recoveryAttempted){
+   // Preserve the actual failure reason instead of repeatedly trying sudo or restarting.
+   if(!this.last.startsWith('Abbruch:'))await this.publish(prefix+'installiert – Dienst oder API nicht erreichbar. Protokoll prüfen.');
+   return;
+  }
+  await this.publish(prefix+'installiert – Dienststatus wird geprüft …');
+  // Give systemd auto-restart and the HTTP service time to settle.
+  await this.pause(3000);this.assertRunning();
+  states=await this.getServices();api=await this.getApi();
+  if(healthy()){
+   this.recoveryAttempted=false;
+   await this.publish(prefix+'aktuell – alle Dienste aktiv, lokale API verbunden.');return;
+  }
+  const plan=recoveryPlan(states,api);
+  if(!plan.length)return;
+  this.recoveryAttempted=true;
+  await this.publish(prefix+'installiert – automatische Dienstreparatur läuft …');
+  await this.recover(plan);
+  await this.pause(3000);this.assertRunning();
+  states=await this.getServices();api=await this.getApi();
+  if(healthy()){
+   this.recoveryAttempted=false;
+   await this.publish(prefix+'aktuell – alle Dienste aktiv, lokale API verbunden.');
+  }else throw Error('Dienstreparatur nicht bestätigt. Pironman-Dienstprotokolle prüfen.');
+ }
+ async evaluate(){
+  if(this.checking||this.stopping)return;
+  this.checking=true;
   try{
-   await this.refresh();
-   const opts={timeout:30000,maxBuffer:1024*1024,env:{...process.env,LC_ALL:'C'}};
-   checkHash();
-   const preflight=await exec('/bin/bash',[path.join(__dirname,'../installer/debian/preflight.sh'),'auto'],opts);
-   if(preflight.stdout.trim()!==mode)throw Error('Hardwarestatus und Vorprüfung stimmen nicht überein.');
-   await exec('/usr/bin/python3',['-B',path.join(__dirname,'../installer/debian/network.py')],opts);
-   await exec('/usr/bin/sudo',['-n','-l','/usr/bin/apt-get'],opts);
+   let snapshot=this.snapshot(),mode=modeFor(snapshot.marker,snapshot.pkg);
+   if(mode==='blocked'){
+    if(!this.last.startsWith('Abbruch:'))await this.publish('Unbekannter Hardwarestatus – keine automatische Änderung. Installationsprotokoll prüfen.');
+    return;
+   }
+   if(mode!=='current'){
+    if(this.setupAttempted)return; // At most one package attempt per adapter start.
+    this.setupAttempted=true;
+    await this.publish(({fresh:'Erstinstallation',update:'Hardwareupdate',repair:'Reparatur'}[mode])+': automatische Vorprüfung läuft …');
+    await this.install(mode,snapshot.pkg);
+    this.assertRunning();
+    snapshot=this.snapshot();mode=modeFor(snapshot.marker,snapshot.pkg);
+    if(mode!=='current')throw Error('Hardwarepaket nach Installation nicht bestätigt. Installationsprotokoll prüfen.');
+   }
+   await this.health(snapshot);
+  }catch(e){
+   if(!this.stopping){
+    const reason=String(e.stderr||e.message||e).trim().slice(-1800);
+    if(this.last!=='Abbruch: '+reason){
+     await this.publish('Abbruch: '+reason);
+     this.a.log.error('Hardware: '+reason);
+    }
+   }
+  }finally{this.checking=false;}
+ }
+ async install(mode,pkg){
+  if(this.busy)throw Error('Hardwareinstallation läuft bereits.');
+  if(!['fresh','update','repair'].includes(mode))throw Error('Unbekannter Hardwarestatus.');
+  this.busy=true;
+  try{
+   this.verifyPackage();
+   await this.preflight(mode);
+   await this.run('/usr/bin/python3',['-B',path.join(__dirname,'../installer/debian/network.py')],opts);
+   this.assertRunning();
    const args=['--no-install-recommends','--no-remove',...(mode==='repair'&&pkg.version===targetVersion?['--reinstall']:[]),'install',packageFile];
-   const plan=await exec('/usr/bin/apt-get',['-s',...args],{...opts,timeout:60000});
+   await this.run('/usr/bin/sudo',['-n','-l','/usr/bin/apt-get','-y',...args],opts);
+   const plan=await this.run('/usr/bin/apt-get',['-s',...args],{...opts,timeout:60000});
    validatePlan(plan.stdout,mode);
-   if((mode!=='repair'||pkg.version!==targetVersion)&&!plan.stdout.split(/\r?\n/).some(line=>line.match(/^Inst (\S+)(?: \[[^\]]+\])? \((\S+)/)?.[1]?.split(':')[0]===packageName))throw Error('APT plant die Zielversion nicht ein.');
-   this.last='Hardwareinstallation läuft – bitte ioBroker nicht neu starten.';
-   await this.refresh();
-   const child=spawn('/usr/bin/sudo',['-n','/usr/bin/apt-get','-y',...args],{shell:false,stdio:['ignore','pipe','pipe'],env:opts.env});
+   if((mode!=='repair'||pkg.version!==targetVersion)&&!plan.stdout.split(/\r?\n/).some(line=>line.match(/^Inst (\S+)(?: \[[^\]]+\])? \(\S+/)?.[1]?.split(':')[0]===packageName))throw Error('APT plant die Zielversion nicht ein.');
+   this.assertRunning();
+   await this.publish('Hardwareinstallation läuft – bitte ioBroker nicht neu starten.');
+   this.assertRunning();
+   const child=this.spawnInstall(['-n','/usr/bin/apt-get','-y',...args],{shell:false,stdio:['ignore','pipe','pipe'],env:opts.env});
    let tail='';
    for(const stream of [child.stdout,child.stderr])stream.on('data',d=>{tail=(tail+d.toString()).slice(-4000);});
    await new Promise((resolve,reject)=>{
     child.once('error',reject);child.once('close',code=>code===0?resolve():reject(Error('APT-Installation fehlgeschlagen ('+code+'): '+tail)));
    });
-   this.last='Paket installiert. Status prüfen.';
-   this.a.log.info(this.last);
-  }catch(e){this.last='Abbruch: '+String(e.stderr||e.message).slice(-1800);this.a.log.error(this.last);}
-  finally{this.busy=false;await this.refresh().catch(()=>{});}
+  }finally{this.busy=false;}
  }
  message(obj){
   if(!obj?.callback||!isAdmin(obj.from))return;
   if(obj.command==='hardwareStatus')this.a.sendTo(obj.from,obj.command,{result:this.status()},obj.callback);
-  if(obj.command==='hardwareInstall'){
-   if(!approved(obj)||this.busy)return this.a.sendTo(obj.from,obj.command,{error:'Bestätigung fehlt oder Installation läuft bereits.'},obj.callback);
-   if(modeFor(read(stateDir+'/status'),packageState())==='blocked')return this.a.sendTo(obj.from,obj.command,{error:'Unbekannter Hardwarestatus. Keine automatische Änderung.'},obj.callback);
-   this.install().catch(e=>this.a.log.error(e.message));
-   this.a.sendTo(obj.from,obj.command,{result:'started'},obj.callback);
-  }
+  // A stale pre-0.3.9 Admin page may still offer the old button. No second install.
+  if(obj.command==='hardwareInstall')this.a.sendTo(obj.from,obj.command,{error:'Hardware wird automatisch geprüft und eingerichtet. Status unter info.setupStatus.'},obj.callback);
  }
 }
-module.exports={HardwareSetup,validatePlan,approved,checkHash,modeFor};
+module.exports={HardwareSetup,validatePlan,checkHash,modeFor,recoveryPlan,units};

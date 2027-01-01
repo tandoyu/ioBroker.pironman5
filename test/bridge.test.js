@@ -114,8 +114,9 @@ test('admin UI loads current color and retains explicit hardware action without 
  assert.equal(items.rgbActive.readOnly,true);
  assert.equal(items.rgbActive.control,'input');
  assert.equal(items.setupApproved,undefined);
- assert.deepEqual(items.installHardware.data,{confirmed:true});
- assert.equal(items.installHardware.disabled,'!_alive');
+ assert.equal(items.installHardware,undefined);
+ assert.equal(items.hardwareStatus.oid,'info.setupStatus');
+ assert.equal(items.hardwareStatus.readOnly,true);
  assert.equal(require('../package.json').pironmanHardwareVersion,'0.3.5');
 });
 

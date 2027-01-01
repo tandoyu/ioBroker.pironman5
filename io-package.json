@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.8",
+    "version": "0.3.9",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -86,6 +86,10 @@
       "0.3.8": {
         "de": "RGB-Farbwähler automatisch mit bestätigter Farbe synchronisieren",
         "en": "Synchronize RGB color picker automatically with confirmed color"
+      },
+      "0.3.9": {
+        "de": "Automatische Hardware-Erstinstallation, Updates und gezielte Dienstprüfung; Hardwarestatus in den Einstellungen",
+        "en": "Automatic initial hardware setup, updates and targeted service checks; live hardware status in settings"
       }
     },
     "noRepository": true,
@@ -93,7 +97,8 @@
     "licenseInformation": {
       "type": "free",
       "license": "GPL-2.0-only"
-    }
+    },
+    "singletonHost": true
   },
   "native": {
     "port": 8095

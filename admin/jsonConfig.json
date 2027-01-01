@@ -4,46 +4,35 @@
     "title": {
       "type": "header",
       "text": {
-        "de": "Pironman 5 – Hardwareinstallation und Updates",
-        "en": "Pironman 5 – hardware setup and updates"
+        "de": "Pironman 5 – Hardwarestatus",
+        "en": "Pironman 5 – hardware status"
       },
       "size": 2
     },
     "notice": {
       "type": "staticText",
       "text": {
-        "de": "Experimenteller Test: installiert Linux-Pakete, Systemdienste und Boot-Konfiguration. Raspberry Pi 5 mit Trixie ARM64 auf gesicherter SD-Karte. Kein automatischer Neustart. Nur im vertrauenswürdigen LAN.",
-        "en": "Experimental setup changes Linux packages, services and boot configuration. Raspberry Pi 5, Trixie ARM64, backed-up SD card, trusted LAN only. No automatic reboot."
+        "de": "Automatische Erstinstallation, Updates und Dienstprüfung beim Adapterstart. Experimenteller Test: Änderungen an Linux-Paketen, Systemdiensten und Boot-Konfiguration sind möglich. Nur Raspberry Pi 5 mit Trixie ARM64 auf gesicherter SD-Karte und im vertrauenswürdigen LAN. Kein automatischer Neustart.",
+        "en": "Automatic initial setup, updates and service checks on adapter startup. Experimental: Linux packages, services and boot configuration may change. Raspberry Pi 5, Trixie ARM64, backed-up SD card and trusted LAN only. No automatic reboot."
       },
       "sm": 12
     },
-    "installHardware": {
-      "type": "sendTo",
+    "hardwareStatus": {
+      "type": "state",
+      "oid": "info.setupStatus",
+      "control": "input",
+      "readOnly": true,
       "label": {
-        "de": "Hardware installieren / aktualisieren / reparieren",
-        "en": "Install / update / repair hardware"
+        "de": "Hardwarestatus",
+        "en": "Hardware status"
       },
-      "command": "hardwareInstall",
-      "disabled": "!_alive",
-      "showProcess": true,
-      "timeout": 10000,
-      "sm": 12,
-      "result": {
-        "started": {
-          "de": "Vorprüfung gestartet. Ergebnis im Datenpunkt info.setupStatus.",
-          "en": "Preflight started. Check the info.setupStatus state."
-        }
-      },
-      "data": {
-        "confirmed": true
-      },
-      "variant": "outlined"
+      "sm": 12
     },
     "statusInfo": {
       "type": "staticText",
       "text": {
-        "de": "Fortschritt unter Objekte → pironman5.0 → info → setupStatus.",
-        "en": "Progress: Objects → pironman5.0 → info → setupStatus."
+        "de": "Bei einem Fehler: Datenpunkt info.setupStatus und Installationsprotokoll prüfen.",
+        "en": "On failure, check info.setupStatus and the installation log."
       },
       "sm": 12
     },

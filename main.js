@@ -217,12 +217,12 @@ async function request(path,data){
 }
 function startAdapter(options={}){
   const utils=require('@iobroker/adapter-core');
-  let bridge,setup;
+  let bridge,setup,unloading=false;
   const adapter=new utils.Adapter({...options,name:'pironman5',
-    ready:()=>{bridge=new Bridge(adapter,request);bridge.start().then(()=>{setup=new (require('./hardware/setup').HardwareSetup)(adapter);return setup.start();}).catch(e=>adapter.log.error('Start fehlgeschlagen: '+e.message));},
+    ready:()=>{bridge=new Bridge(adapter,request);bridge.start().then(()=>{if(unloading)return;setup=new (require('./hardware/setup').HardwareSetup)(adapter);return setup.start();}).catch(e=>adapter.log.error('Start fehlgeschlagen: '+e.message));},
     message:obj=>obj?.command==='rgbPickerUrl'?bridge?.pickerUrlMessage(obj):obj?.command==='rgbSetColor'?bridge?.colorMessage(obj):obj?.command==='rgbGetColor'?bridge?.getColorMessage(obj):setup?.message(obj),
     stateChange:(id,state)=>bridge?.change(id,state),
-    unload:callback=>{bridge?.stop();setup?.stop();callback();}
+    unload:callback=>{unloading=true;bridge?.stop();setup?.stop();callback();}
   });
   return adapter;
 }
