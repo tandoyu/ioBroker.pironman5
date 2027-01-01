@@ -1,6 +1,6 @@
 {
   "name": "iobroker.pironman5",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Lokale Pironman 5 Geh\u00e4usesteuerung f\u00fcr ioBroker",
   "main": "main.js",
   "author": "Pironman5 Control project",
@@ -21,7 +21,8 @@
     "installer/debian/preflight.sh",
     "installer/debian/network.py",
     "LICENSE",
-    "NOTICE.md"
+    "NOTICE.md",
+    "installer/debian/python-check.py"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"

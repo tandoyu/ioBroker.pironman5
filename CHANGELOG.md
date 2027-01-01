@@ -1,3 +1,8 @@
+# 0.3.3 – experimental public test
+
+- Fix Python dependency validation on Raspberry Pi OS with system-site-packages: log pre-existing unrelated conflicts and fail on new conflicts or broken Pironman dependencies.
+- GitHub adapter installation and configuration screen verified on Pi 5; hardware setup must be retested on a clean SD.
+
 # 0.3.2 – experimental public test
 
 - GPL-2.0-only project license and third-party notices.

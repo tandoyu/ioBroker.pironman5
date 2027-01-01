@@ -1,4 +1,4 @@
-# Hardware-Ersteinrichtung (0.3.2, experimentell)
+# Hardware-Ersteinrichtung (0.3.3, experimentell)
 
 Nur auf gesicherter Test-SD: Raspberry Pi 5 mit Pironman 5 Standard,
 64-Bit Raspberry Pi OS Trixie und installiertem ioBroker. Produktive NVMe

@@ -5,7 +5,7 @@ const crypto=require('node:crypto');
 const {execFile,spawn}=require('node:child_process');
 const {promisify}=require('node:util');
 const exec=promisify(execFile);
-const packageFile=path.join(__dirname,'pironman5-control-hardware_0.3.2_arm64.deb');
+const packageFile=path.join(__dirname,'pironman5-control-hardware_0.3.3_arm64.deb');
 const stateDir='/var/lib/pironman5-hardware';
 const read=p=>{try{return fs.readFileSync(p,'utf8').trim();}catch{return '';}};
 const isAdmin=from=>typeof from==='string' && /^(?:system\.adapter\.)?admin\.\d+$/.test(from);

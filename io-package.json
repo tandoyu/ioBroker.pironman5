@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -62,6 +62,10 @@
       "0.3.2": {
         "de": "GPL-v2-Testfassung mit Systemoverlay und freien Schriftarten",
         "en": "GPL v2 test build with OS overlay and free fonts"
+      },
+      "0.3.3": {
+        "de": "Python-Abhängigkeitsprüfung berücksichtigt vorhandene Systemkonflikte",
+        "en": "Python dependency validation accounts for pre-existing system conflicts"
       }
     },
     "noRepository": true,

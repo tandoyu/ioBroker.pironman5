@@ -60,11 +60,12 @@ verify_patches(){
  install -d -m 0750 -o pironman5 -g pironman5 /var/log/pironman5
  # System-site-packages exposes the OS lgpio binding. Venv and installed code stay root-owned.
  python3 -m venv --system-site-packages "$PM/venv"
+ "$VENV" "$INST/debian/python-check.py" baseline "$BACKUP/python-check-before.json"
  "$VENV" -m pip install setuptools wheel build requests psutil pyudev argcomplete Pillow smbus2 evdev 'rpi.lgpio>=0.6' adafruit-circuitpython-neopixel-spi adafruit_platformdetect 'Adafruit-Blinka==9.2.0' adafruit-circuitpython-typing 'Adafruit-PureIO>=1.1.7' 'pyftdi>=0.40.0'
  "$VENV" "$INST/create-icons.py" "$BACKUP/staging/pm_auto/pm_auto/assets/icons"
  "$VENV" -c 'from PIL import ImageFont; [ImageFont.truetype("/usr/share/fonts/truetype/dejavu/"+f,14) for f in ("DejaVuSans.ttf","DejaVuSansMono.ttf")]'
  "$VENV" -m pip install --no-build-isolation --no-deps "$BACKUP/staging/pironman5" "$BACKUP/staging/pm_auto" "$BACKUP/staging/sf_rpi_status"
- "$VENV" -m pip check
+ "$VENV" "$INST/debian/python-check.py" verify "$BACKUP/python-check-before.json"
  "$VENV" -m pip freeze --all > "$BACKUP/python-packages.txt"
  version_check
  verify_patches
