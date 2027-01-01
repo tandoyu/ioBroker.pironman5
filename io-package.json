@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "pironman5",
-    "version": "0.3.4",
+    "version": "0.3.6",
     "titleLang": {
       "de": "Pironman 5 Control",
       "en": "Pironman 5 Control"
@@ -70,6 +70,14 @@
       "0.3.4": {
         "de": "Gezielte Reparatur und sichere Hardware-Paketupdates",
         "en": "Targeted repair and safe hardware package updates"
+      },
+      "0.3.5": {
+        "de": "OLED-Seitenauswahl, Start der Hardwaredienste ohne unnötigen Neustart und vereinfachte Vorprüfung",
+        "en": "OLED page selection, live hardware service startup and simplified preflight"
+      },
+      "0.3.6": {
+        "de": "RGB-Farbauswahl und freier Farbwähler in ioBroker, unveränderte Hardware 0.3.5",
+        "en": "RGB presets and free color picker in ioBroker, unchanged hardware 0.3.5"
       }
     },
     "noRepository": true,

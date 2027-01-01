@@ -1,6 +1,6 @@
 {
   "name": "iobroker.pironman5",
-  "version": "0.3.4",
+  "version": "0.3.6",
   "description": "Lokale Pironman 5 Gehäusesteuerung für ioBroker",
   "main": "main.js",
   "author": "Pironman5 Control project",
@@ -36,5 +36,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tandoyu/ioBroker.pironman5.git"
-  }
+  },
+  "pironmanHardwareVersion": "0.3.5"
 }

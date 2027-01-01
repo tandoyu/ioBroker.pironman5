@@ -8,7 +8,9 @@ Type=simple
 User=pironman5
 Group=pironman5
 Environment=SF_APP_NAME=pironman5 SF_APP_HOME=/opt/pironman5 SF_LOG_DIR=/var/log/pironman5 SF_SERVICE_NAME=pironman5.service
-WorkingDirectory=/opt/pironman5
+RuntimeDirectory=pironman5
+RuntimeDirectoryMode=0750
+WorkingDirectory=/run/pironman5
 ExecStart=/opt/pironman5/venv/bin/pironman5 start
 Restart=on-failure
 RestartSec=5

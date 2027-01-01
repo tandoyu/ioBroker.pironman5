@@ -2,12 +2,17 @@
 
 const modes = {0:'Immer an',1:'Performance',2:'Kühl',3:'Ausgewogen',4:'Leise'};
 const effects = {solid:'Dauerlicht',breathing:'Atmen',flow:'Lauflicht',flow_reverse:'Lauflicht rückwärts',rainbow:'Regenbogen',rainbow_reverse:'Regenbogen rückwärts',hue_cycle:'Farbwechsel'};
-const pages = ['mix','performance','ips','disk'];
+const pageLabels = {mix:'Übersicht',performance:'Leistung',ips:'Netzwerk',disk:'Datenträger'};
+const pages = Object.keys(pageLabels);
 const integer = (min,max) => v => Number.isInteger(v) && v >= min && v <= max;
 const pct = integer(0,100);
 const bool = v => typeof v === 'boolean';
 const text = v => typeof v === 'string';
 const color = v => text(v) && /^#[0-9a-f]{6}$/i.test(v);
+const normalizeColor = v => text(v)&&/^[0-9a-f]{6}$/i.test(v)?'#'+v:v;
+const colorPresets = {'#ff0000':'Rot','#ff8000':'Orange','#ffff00':'Gelb','#00ff00':'Grün','#00ffff':'Türkis','#0000ff':'Blau','#8000ff':'Violett','#ff1493':'Pink','#ffffff':'Weiß'};
+const colorPreset = v => color(v)?(Object.hasOwn(colorPresets,v.toLowerCase())?v.toLowerCase():'custom'):null;
+const sameColor = (a,b) => color(a)&&color(b)&&a.toLowerCase()===b.toLowerCase();
 const validPages = v => Array.isArray(v) && v.length > 0 && v.length <= 4 && v.every(x=>pages.includes(x)) && new Set(v).size===v.length;
 const defs = {
   'cpu.temperature': {sensor:'cpu',name:'CPU-Temperatur',type:'number',role:'value.temperature',unit:'°C'},
@@ -19,9 +24,11 @@ const defs = {
   'oled.brightness': {key:'oled_brightness',name:'OLED-Helligkeit',type:'number',role:'level.dimmer',unit:'%',min:0,max:100,valid:pct},
   'oled.rotation': {key:'oled_rotation',name:'OLED-Ausrichtung',type:'number',role:'level',unit:'°',states:{0:'Normal',180:'Gedreht'},valid:v=>v===0||v===180},
   'oled.sleep_timeout': {key:'oled_sleep_timeout',name:'OLED-Abschaltzeit (0 = immer an)',type:'number',role:'level.timer',unit:'s',min:0,max:3600,valid:integer(0,3600)},
+  'oled.page': {name:'OLED-Anzeigeseite (erste Seite)',type:'string',role:'level.mode',states:pageLabels,valid:v=>text(v)&&pages.includes(v),singlePage:true,get:data=>data.config.oled_pages?.[0]},
   'oled.pages': {key:'oled_pages',name:'OLED-Seiten (JSON-Liste)',type:'string',role:'json',valid:validPages,encode:JSON.stringify,decode:JSON.parse},
   'rgb.enabled': {key:'rgb_enable',name:'RGB eingeschaltet',type:'boolean',role:'switch',valid:bool},
-  'rgb.color': {key:'rgb_color',name:'RGB-Farbe',type:'string',role:'level.color.rgb',valid:color,decode:v=>text(v)&&/^[0-9a-f]{6}$/i.test(v)?'#'+v:v},
+  'rgb.color': {key:'rgb_color',name:'RGB-Farbe',type:'string',role:'level.color.rgb',valid:color,decode:normalizeColor},
+  'rgb.color_preset': {name:'RGB-Standardfarbe',type:'string',role:'level.mode',states:{...colorPresets,custom:'Individuell (Farbwähler in Einstellungen)'},valid:v=>v==='custom'||Object.hasOwn(colorPresets,v),preset:true,get:data=>colorPreset(data.config.rgb_color)},
   'rgb.brightness': {key:'rgb_brightness',name:'RGB-Helligkeit',type:'number',role:'level.dimmer',unit:'%',min:0,max:100,valid:pct},
   'rgb.speed': {key:'rgb_speed',name:'RGB-Geschwindigkeit',type:'number',role:'level',unit:'%',min:0,max:100,valid:pct},
   'rgb.effect': {key:'rgb_style',name:'RGB-Effekt',type:'string',role:'level.mode',states:effects,valid:v=>text(v)&&Object.hasOwn(effects,v)}
@@ -29,7 +36,7 @@ const defs = {
 const timeOfDay = v => text(v) && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
 const limits = [50,60,67.5,75];
 const fanTemp = (v,i) => typeof v==='number' && Number.isFinite(v) && v>=30 && v<=limits[i] && Number.isInteger(v*2);
-const writable = d => !!(d?.key || d?.scheduleWrite || d?.fanWrite!==undefined);
+const writable = d => !!(d?.key || d?.preset || d?.singlePage || d?.scheduleWrite || d?.fanWrite!==undefined);
 for(const channel of ['oled','rgb']){
   const name=channel.toUpperCase();
   defs[channel+'.actual_enabled']={name:name+' tatsächlich eingeschaltet',type:'boolean',role:'indicator',path:['schedule',channel,'actual_enabled'],valid:bool};
@@ -137,12 +144,16 @@ class Bridge {
     id=id.slice(this.a.namespace.length+1);
     const d=defs[id];
     if(!writable(d))return;
-    this.enqueue(async()=>{
+    return this.enqueue(async()=>{
       try{
         if(this.online!==true)throw Error('API nicht verbunden');
         const value=d.decode?d.decode(state.val):state.val;
         if(!d.valid(value))throw Error('Ungültiger Wert für '+id);
-        if(d.key)await this.request('/api/config',validateWrite(id,state.val));
+        if(d.preset){
+          if(value==='custom')throw Error('Individuelle Farbe bitte über den Farbwähler in den Instanzeinstellungen auswählen.');
+          await this.request('/api/config',{rgb_color:value});
+        }else if(d.singlePage)await this.request('/api/config',{oled_pages:[value]});
+        else if(d.key)await this.request('/api/config',validateWrite(id,state.val));
         else {
           // The existing dashboard accepts full plans / full curves. Read fresh values first.
           const fresh=await this.request('/api/status');
@@ -151,13 +162,30 @@ class Bridge {
         }
         const actual=await this.request('/api/status');
         await this.sync(actual);
-        if(JSON.stringify(readValue(actual,d))!==JSON.stringify(value))throw Error('Wert wurde von API nicht bestätigt');
+        if((d.singlePage&&JSON.stringify(actual.config.oled_pages)!==JSON.stringify([value]))||(d.key==='rgb_color'?!sameColor(readValue(actual,d),value):JSON.stringify(readValue(actual,d))!==JSON.stringify(value)))throw Error('Wert wurde von API nicht bestätigt');
       }catch(e){
         const msg=String(e.message||e);
         this.a.log.warn('Änderung '+id+' nicht bestätigt: '+msg);
         await this.refresh();
         await this.state('info.error',msg);
       }
+    });
+  }
+  colorMessage(obj){
+    if(!obj?.callback||!(/^(?:system\.adapter\.)?admin\.\d+$/.test(obj.from||'')))return;
+    const reply=payload=>this.a.sendTo(obj.from,obj.command,payload,obj.callback);
+    const value=normalizeColor(obj.message?.color);
+    if(!color(value))return reply({error:'Ungültige RGB-Farbe.'});
+    if(this.stopping)return reply({error:'Adapter wird beendet.'});
+    return this.enqueue(async()=>{
+      try{
+        if(this.online!==true)throw Error('API nicht verbunden');
+        await this.request('/api/config',{rgb_color:value.toLowerCase()});
+        const actual=await this.request('/api/status');
+        await this.sync(actual);
+        if(!sameColor(actual.config.rgb_color,value))throw Error('Farbe wurde von API nicht bestätigt');
+        reply({result:'applied'});
+      }catch(e){const msg=String(e.message||e);await this.refresh();await this.state('info.error',msg);reply({error:msg});}
     });
   }
   stop(){this.stopping=true;clearInterval(this.timer);}
@@ -173,7 +201,7 @@ function startAdapter(options={}){
   let bridge,setup;
   const adapter=new utils.Adapter({...options,name:'pironman5',
     ready:()=>{bridge=new Bridge(adapter,request);bridge.start().then(()=>{setup=new (require('./hardware/setup').HardwareSetup)(adapter);return setup.start();}).catch(e=>adapter.log.error('Start fehlgeschlagen: '+e.message));},
-    message:obj=>setup?.message(obj),
+    message:obj=>obj?.command==='rgbSetColor'?bridge?.colorMessage(obj):setup?.message(obj),
     stateChange:(id,state)=>bridge?.change(id,state),
     unload:callback=>{bridge?.stop();setup?.stop();callback();}
   });

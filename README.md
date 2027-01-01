@@ -1,6 +1,6 @@
 # ioBroker.pironman5
 
-Experimental open-source test · Version 0.3.4
+Experimental open-source test · Version 0.3.6
 
 Unofficial ioBroker adapter for the SunFounder Pironman 5 enclosure.
 Communicates with a separate local control service via HTTP on
@@ -28,14 +28,14 @@ sources; see installer/README.md.
 - Local Pironman5 Control API; separate experimental installer in installer/
 
 ## Installation / Entwicklung
-Version 0.3.4 ist eine experimentelle Open-Source-Testfassung. Der Adapter wird wie
+Version 0.3.6 ist eine experimentelle Open-Source-Testfassung. Der Adapter wird wie
 gewohnt installiert. In den Instanzeinstellungen erscheint eine Schaltfläche
 für die Hardware-Ersteinrichtung. Voraussetzungen: gesicherte Test-SD,
-NVMe nicht eingehängt und nicht aktiv, Raspberry Pi 5 mit Trixie ARM64 und frische
+Raspberry Pi 5 mit Trixie ARM64 und frische
 ioBroker-Basis. Keine Installation beim bloßen Start des Adapters.
 Die Ersteinrichtung nutzt vorhandene APT-Berechtigungen, verlangt eine
 Bestätigung, prüft das Paket und bricht bei erkannten Konflikten ab.
-Status: `pironman5.0.info.setupStatus`. Neustart danach manuell über ioBroker.
+Status: `pironman5.0.info.setupStatus`. Die Hardwaredienste starten automatisch, sofern I2C und SPI verfügbar sind. Sonst ist ein manueller Neustart nötig; Startfehler werden separat gemeldet.
 Keine Freigabe des Dashboards ins Internet.
 
 GitHub-Installation aus dem neuen, sauberen Repository: https://github.com/tandoyu/ioBroker.pironman5 . Nur auf dem gesicherten Testsystem. Das bisherige private Repository mit Altständen darf nicht öffentlich gemacht werden.
@@ -56,6 +56,10 @@ The simulator binds only localhost and uses temporary configuration files.
 It does not operate real hardware. The Debian package contains the dashboard; npm installation alone does not start any hardware services.
 
 ## Data points
+
+`rgb.color_preset` selects named standard colors; `custom` indicates a custom color (use the color picker in instance settings to set it). `rgb.color` remains writable as #RRGGBB. Both synchronize from the same API. Choosing a color does not change brightness, enable or effect. The RGB color picker is an explicit Apply action, not persistent adapter configuration.
+
+Adapter 0.3.6 includes the unchanged hardware package 0.3.5; if hardware 0.3.5 is already installed no privileged update is required.
 Commands from ioBroker must be written with `ack=false`. The bridge
 polls every five seconds and reads back settings before acknowledging.
 `info.connection` indicates the local API connection, not proof of
@@ -63,7 +67,7 @@ physical hardware operation. `oled.enabled` and `rgb.enabled` represent
 the manual desired state; `actual_enabled` is the state reported by the
 service (not an independent hardware sensor).
 
-OLED pages use a JSON array, e.g. `["mix","disk"]`.
+`oled.page` provides a single-page dropdown; selecting it writes a one-element list. `oled.pages` remains available for multi-page lists, e.g. `["mix","disk"]`. Its first entry is reported by `oled.page`, not a physical page sensor. Manufacturer page changes are event-driven, not automatic.
 Temperature trip thresholds must be at least 2 °C apart and use
 0.5 °C increments. Stage temperatures may not exceed 50/60/67.5/75 °C.
 Avoid editing the same settings concurrently from the dashboard and
@@ -89,14 +93,14 @@ The installer compares Python dependency diagnostics before and after installati
 The package does not automatically reboot or provide complete rollback.
 0.3.4 supports repair of the observed 0.3.2/0.3.3 failure before config,
 services or boot changes, using the existing verified Python environment.
-A completed 0.3.2/0.3.3 installation can update the managed program files
+A completed 0.3.2–0.3.4 installation can update the managed program files
 without resetting configuration, schedules, runtime states or boot settings.
-Identical installed versions are a no-op. Unknown or partially changed layouts
+Changed services are restarted individually; identical installed versions are a no-op. Unknown or partially changed layouts
 are refused. Hardware updates still require the confirmation button in
 ioBroker; GitHub adapter updates alone do not install privileged code.
 On failure check `/var/log/pironman5-hardware-install.log` and do not retry
 blindly. The backed-up SD image remains the rollback option.
-Initial GitHub adapter installation and the admin UI were verified on a Pi 5. The hardware installation stopped at Python dependency validation in 0.3.2; the corrected hardware setup, repair and hardware-update paths remain untested on the Pi.
+On the Pi 5, GitHub installation, repair to 0.3.4, OLED page control and a manual live service start with a runtime directory were verified. The automated 0.3.5 service start and update still require real hardware validation.
 The OS-provided DTBO is required (never copied or replaced). Only the clean public source tree is intended for public testing. The archived private Git history must stay private.
 
-Die NVMe darf eingebaut bleiben. Die Vorprüfung akzeptiert nur SD als Root- und Bootpartition und verweigert gemountete NVMe-Partitionen, NVMe-Swap oder aktive NVMe-Blockgeräte. Der Hardwareinstaller schreibt weder auf NVMe-Partitionen noch in die EEPROM-Bootreihenfolge.
+Kein globaler NVMe-Test mehr: Andere Datenträger dürfen eingebaut und anderweitig genutzt werden. Die Vorprüfung verlangt weiterhin SD als Root- und Bootpartition sowie für die geprüften Installationspfade. Keine Partitionierung, Formatierung, Mount-Aktionen oder Änderung der EEPROM-Bootreihenfolge. NVMe als Systemlaufwerk ist in dieser Testfassung noch nicht freigegeben.

@@ -12,16 +12,16 @@
     "notice": {
       "type": "staticText",
       "text": {
-        "de": "Experimenteller Test: installiert Linux-Pakete, Systemdienste und Boot-Konfiguration. Nur Raspberry Pi 5 mit Trixie ARM64 auf gesicherter SD-Karte, NVMe darf eingebaut, aber nicht eingehängt oder aktiv sein. Kein automatischer Neustart. Nur im vertrauenswürdigen LAN.",
-        "en": "Experimental setup changes Linux packages, services and boot configuration. Raspberry Pi 5, Trixie ARM64, backed-up SD card, NVMe may be installed but must not be mounted or in use, trusted LAN only. No automatic reboot."
+        "de": "Experimenteller Test: installiert Linux-Pakete, Systemdienste und Boot-Konfiguration. Raspberry Pi 5 mit Trixie ARM64 auf gesicherter SD-Karte. Kein automatischer Neustart. Nur im vertrauenswürdigen LAN.",
+        "en": "Experimental setup changes Linux packages, services and boot configuration. Raspberry Pi 5, Trixie ARM64, backed-up SD card, trusted LAN only. No automatic reboot."
       },
       "sm": 12
     },
     "setupApproved": {
       "type": "checkbox",
       "label": {
-        "de": "Ich bestätige die gesicherte Test-SD, unbenutzte NVMe und Systemänderungen.",
-        "en": "I confirm the backed-up test SD, unused NVMe and system changes."
+        "de": "Ich bestätige die gesicherte Test-SD und Systemänderungen.",
+        "en": "I confirm the backed-up test SD and system changes."
       },
       "sm": 12,
       "doNotSave": true,
@@ -53,6 +53,64 @@
         "en": "Progress: Objects → pironman5.0 → info → setupStatus."
       },
       "sm": 12
+    },
+    "rgbHeader": {
+      "type": "header",
+      "text": {
+        "de": "RGB-Beleuchtung",
+        "en": "RGB lighting"
+      },
+      "size": 2
+    },
+    "rgbPreset": {
+      "type": "state",
+      "oid": "rgb.color_preset",
+      "control": "select",
+      "label": {
+        "de": "Standardfarbe",
+        "en": "Preset color"
+      },
+      "sm": 6
+    },
+    "rgbActive": {
+      "type": "state",
+      "oid": "rgb.color",
+      "control": "text",
+      "label": {
+        "de": "Aktueller Farbcode",
+        "en": "Current color code"
+      },
+      "sm": 6
+    },
+    "rgbChoice": {
+      "type": "color",
+      "label": {
+        "de": "Freie Farbauswahl",
+        "en": "Custom color"
+      },
+      "default": "#00ffff",
+      "doNotSave": true,
+      "noClearButton": true,
+      "sm": 6
+    },
+    "rgbApply": {
+      "type": "sendTo",
+      "command": "rgbSetColor",
+      "label": {
+        "de": "Farbe übernehmen",
+        "en": "Apply color"
+      },
+      "jsonData": "{\"color\":\"${data.rgbChoice}\"}",
+      "disabled": "!data.rgbChoice",
+      "showProcess": true,
+      "timeout": 30000,
+      "sm": 6,
+      "result": {
+        "applied": {
+          "de": "Farbe übernommen.",
+          "en": "Color applied."
+        }
+      }
     }
   }
 }

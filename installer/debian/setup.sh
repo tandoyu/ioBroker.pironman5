@@ -88,12 +88,19 @@ verify_patches(){
   cp -a /etc/pironman5-control "$BACKUP/network"
   mkdir "$BACKUP/previous-files"
   changed=0
+  restart_pm=0; restart_api=0; restart_fan=0; restart_socket=0
   update_file(){
    local src=$1 dest=$2
    if ! cmp -s "$src" "$dest"; then
     cp -a "$dest" "$BACKUP/previous-files/$(basename "$dest")"
     install -m 0644 "$src" "$dest"
     changed=1
+    case "$dest" in
+     "$UNIT/pironman5.service") restart_pm=1 ;;
+     "$APP/app.py"|"$UNIT/pironman5-control.service") restart_api=1 ;;
+     "$FAN/daemon.py"|"$UNIT/pironman5-fan-control.service") restart_fan=1 ;;
+     "$UNIT/pironman5-fan-control.socket") restart_socket=1 ;;
+    esac
    fi
   }
   update_file "$DASH/app.py" "$APP/app.py"
@@ -105,11 +112,11 @@ verify_patches(){
   done
   if [[ "$changed" = 1 ]]; then
    systemctl daemon-reload
-   echo "Nur geänderte Programmdateien aktualisiert. Neustart erforderlich."
+   echo "Nur geänderte Programmdateien aktualisiert."
   else
    echo "Programmdateien bereits aktuell. Keine Hardwarekonfiguration geändert."
   fi
-  printf '%s\n' "$changed" > /var/lib/pironman5-hardware/update-changed
+  bash "$INST/debian/start-services.sh" "$restart_pm" "$restart_api" "$restart_fan" "$restart_socket"
   exit 0
  fi
  # Factory settings are generated with the vendor's pure config function before starting hardware.
@@ -141,4 +148,5 @@ verify_patches(){
  printf '\n[all]\n# Pironman5 local installer\ndtoverlay=sunfounder-pironman5\n' >> /boot/firmware/config.txt
  systemctl daemon-reload
  systemctl enable pironman5.service pironman5-control.service pironman5-fan-control.socket pironman5-fan-control.service
- echo "Systemdienste installiert. Neustart erforderlich; keine automatische Änderung der CPU-Lüfterkurve."
+ echo "Systemdienste installiert; keine automatische Änderung der CPU-Lüfterkurve."
+ bash "$INST/debian/start-services.sh" 0 0 0 0

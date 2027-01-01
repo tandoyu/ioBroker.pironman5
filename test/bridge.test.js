@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {Bridge,defs,schedulePayload,fanPayload}=require('../main');
 const initial=()=>({config:{gpio_fan_mode:3,oled_enable:true,oled_brightness:30,oled_rotation:0,oled_sleep_timeout:0,oled_pages:['mix','disk'],rgb_enable:true,rgb_color:'#00ff00',rgb_brightness:50,rgb_speed:50,rgb_style:'solid'},sensors:{cpu:45.5,nvme:38.2,fan:1200,ram:12.5},schedule:{oled:{enabled:false,off:'22:00',on:'07:00',night:false,actual_enabled:true},rgb:{enabled:false,off:'23:00',on:'08:00',night:false,actual_enabled:true}},schedule_error:null,fan_curve:{level:0,live_available:true,stages:[50,60,67.5,75].map((temp,i)=>({temp,hyst:5,pwm:[29,49,69,98][i]}))}});
 function adapter(){
- const states={},objects={};
- return {namespace:'pironman5.0',states,objects,log:{info(){},warn(){},error(){}},async setObjectNotExistsAsync(id,obj){objects[id]=obj;},async subscribeStatesAsync(){},async setStateChangedAsync(id,state){states[id]=state;}};
+ const states={},objects={},replies=[];
+ return {namespace:'pironman5.0',states,objects,replies,sendTo(from,command,payload,callback){replies.push(payload);},log:{info(){},warn(){},error(){}},async setObjectNotExistsAsync(id,obj){objects[id]=obj;},async subscribeStatesAsync(){},async setStateChangedAsync(id,state){states[id]=state;}};
 }
 test('fan bounds and spacing',()=>{
  const d=initial();
@@ -27,8 +27,12 @@ test('schedule preserves other channel; rejects equal enabled times',()=>{
 test('read all fields and write metadata',async()=>{
  const a=adapter(),b=new Bridge(a,async()=>initial());
  await b.start();await b.queue;
- assert.equal(Object.keys(defs).length,40);
+ assert.equal(Object.keys(defs).length,42);
  assert.equal(a.states['oled.actual_enabled'].val,true);
+ assert.equal(a.states['oled.page'].val,'mix');
+ assert.equal(a.objects['oled.page'].common.states.ips,'Netzwerk');
+ assert.equal(a.states['rgb.color_preset'].val,'#00ff00');
+ assert.equal(a.objects['rgb.color_preset'].common.states['#ff0000'],'Rot');
  assert.equal(a.states['fan.curve.stage4.pwm'].val,98);
  assert.equal(a.objects['fan.curve.stage1.temperature'].common.write,true);
  assert.equal(a.objects['fan.curve.stage1.pwm'].common.write,false);
@@ -56,6 +60,18 @@ test('real HTTP integration against simulator',async(t)=>{
  await b.start();await b.queue;
  const write=async(id,val)=>{b.change(a.namespace+'.'+id,{val,ack:false});await b.queue;};
  try{
+  await write('rgb.color_preset','#ff0000');assert.equal(a.states['rgb.color'].val,'#ff0000');
+  await write('rgb.color','123456');assert.equal(a.states['rgb.color_preset'].val,'custom');
+  await b.colorMessage({from:'system.adapter.admin.0',command:'rgbSetColor',message:{color:'#ABCDEF'},callback:{id:1}});
+  assert.deepEqual(a.replies.at(-1),{result:'applied'});
+  assert.equal(a.states['rgb.color'].val,'#abcdef');assert.equal(a.states['rgb.color_preset'].val,'custom');
+  await b.colorMessage({from:'system.adapter.admin.0',command:'rgbSetColor',message:{color:'bad'},callback:{id:2}});assert.match(a.replies.at(-1).error,/Ungültige/);
+  assert.equal(a.states['rgb.color'].val,'#abcdef');
+  await b.colorMessage({from:'system.adapter.javascript.0',command:'rgbSetColor',message:{color:'#000000'},callback:{id:3}});assert.equal(a.states['rgb.color'].val,'#abcdef');
+  await write('rgb.color_preset','#0000ff');assert.equal(a.states['rgb.color'].val,'#0000ff');
+  await write('rgb.color_preset','custom');assert.equal(a.states['rgb.color'].val,'#0000ff');
+  await write('oled.page','ips');assert.equal(a.states['oled.page'].val,'ips');assert.equal(a.states['oled.pages'].val,'["ips"]');
+  await write('oled.pages','["disk","mix"]');assert.equal(a.states['oled.page'].val,'disk');
   await write('oled.brightness',80);assert.equal(a.states['oled.brightness'].val,80);
   await write('fan.curve.stage1.temperature',45);assert.equal(a.states['fan.curve.stage1.temperature'].val,45);
   await write('fan.curve.stage2.temperature',46);assert.equal(a.states['fan.curve.stage2.temperature'].val,60);assert.match(a.states['info.error'].val,/Abstand/);

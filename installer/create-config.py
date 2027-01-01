@@ -3,7 +3,7 @@ import json,sys,os
 from pathlib import Path
 from pironman5.utils import build_effective_config
 p=Path(sys.argv[1])
-config=build_effective_config({'system': {'enable_history':False,'oled_brightness':35}})
+config=build_effective_config({'system': {'enable_history':False,'oled_brightness':35,'oled_pages':['mix'],'oled_sleep_timeout':0}})
 assert config['system']['enable_history'] is False
 assert config['system']['oled_brightness']==35
 # Exclusive create; don't overwrite any existing config.

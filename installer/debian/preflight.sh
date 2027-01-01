@@ -6,47 +6,11 @@ die(){ echo "Pironman5: $*" >&2; exit 1; }
 . /etc/os-release
 [[ "${VERSION_CODENAME:-}" = trixie && "$(dpkg --print-architecture)" = arm64 ]] || die "Nur Trixie ARM64."
 [[ "$(findmnt -no SOURCE /)" = /dev/mmcblk0p2 && "$(findmnt -no SOURCE /boot/firmware)" = /dev/mmcblk0p1 ]] || die "Ersttest nur auf SD-Karte."
-# Allow NVMe only when no partition is mounted, swapped or used by a stacked block device.
-# lsblk works with device identities rather than mount-source aliases (UUID, mapper, etc.).
-/usr/bin/python3 -B - <<'PY_NVME' || die "NVMe-Prüfung fehlgeschlagen: Alle NVMe-Laufwerke müssen unbenutzt sein."
-import json
-import re
-import subprocess
-import sys
-from pathlib import Path
-
-def check_nvme(devices):
-    def visit(node, on_nvme=False):
-        name = node["name"]
-        kind = node["type"]
-        nvme = on_nvme or bool(re.fullmatch(r"/dev/nvme[0-9]+(?:c[0-9]+)?n[0-9]+(?:p[0-9]+)?", name))
-        mounts = node["mountpoints"]
-        if not isinstance(mounts, list):
-            raise ValueError(f"Mountstatus unklar: {name}")
-        if nvme:
-            if any(m is not None and m != "" for m in mounts):
-                raise ValueError(f"NVMe eingehängt oder als Swap aktiv: {name}")
-            if kind not in ("disk", "part"):
-                raise ValueError(f"NVMe hat ein aktives Blockgerät: {name} ({kind})")
-        for child in node.get("children", []):
-            visit(child, nvme)
-    for node in devices:
-        visit(node)
-
-if __name__ == "__main__":
-    try:
-        devices = json.loads(subprocess.check_output(
-            ["/usr/bin/lsblk", "--json", "--paths", "--output", "NAME,TYPE,MOUNTPOINTS"],
-            text=True, timeout=15
-        ))["blockdevices"]
-        check_nvme(devices)
-        for block in Path("/sys/class/block").glob("nvme*n*"):
-            holders = block / "holders"
-            if not holders.is_dir() or any(holders.iterdir()):
-                raise ValueError(f"NVMe hat aktive Blockgeräte oder Status unklar: {block.name}")
-    except Exception as exc:
-        sys.exit(str(exc))
-PY_NVME
+# Other disks are not an installation prerequisite. Ensure managed paths stay on SD.
+for managed in /etc /opt /usr /usr/local /var /var/lib /var/log /var/backups /opt/pironman5 /opt/pironman5-control /var/lib/pironman5-hardware /var/lib/pironman5-control /var/lib/pironman5-fan-control /var/log/pironman5 /usr/local/lib/pironman5-fan-control; do
+ [[ -e "$managed" ]] || continue
+ [[ "$(findmnt -no SOURCE -T "$managed")" = /dev/mmcblk0p2 ]] || die "Installationspfad nicht auf Test-SD: $managed"
+done
 # Recognize only our own layouts. Unknown partial installations fail closed.
 state=/var/lib/pironman5-hardware/status
 mode=${1:-auto}
@@ -57,7 +21,7 @@ if [[ "$mode" = auto ]]; then
   [[ -f "$state" && ! -L "$state" && "$(stat -c %u "$state")" = 0 ]] || die "Unbekannte Statusdatei."
   case "$(cat "$state")" in
    failed) mode=repair ;;
-   ready-reboot) mode=update ;;
+   ready-reboot|ready-live|ready-start-error) mode=update ;;
    *) die "Unbekannter Installationsstatus." ;;
   esac
  fi

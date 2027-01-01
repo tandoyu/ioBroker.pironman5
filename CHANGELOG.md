@@ -1,3 +1,17 @@
+# 0.3.6 – RGB controls
+
+- Add an RGB preset selector and free color picker in instance settings; preserve direct HEX control and read back API settings.
+- Keep hardware package at 0.3.5 to avoid unnecessary privileged reinstalls.
+
+# 0.3.5 – experimental live startup and OLED page selection
+
+- Add a writable `oled.page` dropdown; retain `oled.pages` for multi-page lists.
+- Fresh configuration defaults to overview and no OLED sleep timeout; preserve existing config on update.
+- Use a dedicated writable systemd runtime directory for lgpio.
+- Start managed services when hardware interfaces are present; restart only changed services on updates and check service stability and local API. No automatic reboot.
+- Remove global NVMe usage restriction and confirmation; retain SD system and managed-path checks.
+- Support updates from 0.3.4 and separate API/start/reboot status. Real-hardware validation pending.
+
 # 0.3.4 – experimental repair and updates
 
 - Detect fresh, verified early failure, completed older package and current package.
